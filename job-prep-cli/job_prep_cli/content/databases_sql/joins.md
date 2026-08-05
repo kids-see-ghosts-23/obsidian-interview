@@ -1,6 +1,6 @@
 # SQL Joins
 
-Joins are the most tested SQL concept in 15-20 LPA interviews at product companies. Expect a write-the-query question and a "how does the database actually join" follow-up. Master both the syntax and the algorithms.
+Joins are the most tested SQL concept in 15-20 LPA interviews at product companies. Expect a write-the-query question and a "how does the database actually join" follow-up. Master both the syntax and the algorithms. Think of two guest lists: INNER keeps only people on both lists, LEFT keeps everyone from list A plus any matches from list B, and CROSS pairs every person on A with every person on B.
 
 ## The join types
 
@@ -19,6 +19,13 @@ LEFT JOIN departments d ON e.dept_id = d.id;
 
 A mental model: INNER keeps the intersection, LEFT keeps all of A, FULL keeps everything, CROSS multiplies.
 
+## Venn diagram memory trick
+
+- INNER = the overlapping circle only.
+- LEFT = the whole left circle (overlap filled from the right).
+- FULL = both circles entirely.
+- To find "rows in A but not B": LEFT JOIN + `WHERE B.id IS NULL`.
+
 ## Join algorithms (how databases do it)
 
 - **Nested loop join**: for each row in the outer table, scan the inner. O(n*m); fine for small inputs.
@@ -26,11 +33,13 @@ A mental model: INNER keeps the intersection, LEFT keeps all of A, FULL keeps ev
 - **Merge join**: sort both inputs by the join key, then merge - great for already-sorted or indexed data.
 - Indexes turn nested loops into index lookups; the optimizer chooses the plan - mention "EXPLAIN" to analyze it.
 
-## Common interview questions
+The "how" behind these — B+ tree indexes that make lookups fast — lives in [DBMS internals](../core_cs/dbms_internals.md). Saying "the optimizer picks hash join because the tables are large and unsorted, and I would verify with EXPLAIN" is a 15-20 LPA level answer.
+
+## Common Interview Questions
 
 - Employees whose manager earns less than them (self join).
 - Customers who never ordered (left join + NULL check).
-- Second-highest salary per department (join + window function).
+- Second-highest salary per department (join + window function — see [GROUP BY and aggregations](group_by_aggregations.md)).
 - Rows in A but not in B (LEFT JOIN ... WHERE B.id IS NULL, or NOT IN/NOT EXISTS).
 - Department with the highest average salary.
 
@@ -42,12 +51,39 @@ LEFT JOIN payroll p ON e.id = p.emp_id
 WHERE p.emp_id IS NULL;
 ```
 
-## Tips and edge cases
+## The ON vs WHERE trap
+
+For LEFT JOINs, a filter on the right table in `WHERE` turns the join back into an INNER JOIN (the non-matching rows get filtered out). To keep all left rows while filtering, put the condition in the `ON` clause:
+
+```sql
+-- Keeps all employees, matching only active payroll rows
+LEFT JOIN payroll p ON e.id = p.emp_id AND p.status = 'active'
+```
+
+This is the single most-asked join edge case — rehearse it.
+
+## Common mistakes beginners make
 
 - Always qualify columns (`e.name`, not `name`) to avoid ambiguity.
 - Watch for fan-out: a join multiplies rows when the right side has duplicates - count the expected rows.
 - `ON` vs `WHERE`: for LEFT JOINs, filters on the right table in `WHERE` turn it back into an INNER JOIN - put them in `ON`.
 - For "not in B" prefer `NOT EXISTS` over `NOT IN` when NULLs are possible.
+- Forgetting that `COUNT(*)` after a join counts joined rows, not left rows (use `COUNT(DISTINCT ...)` or pre-aggregate).
+
+## Quick revision summary
+
+- INNER = intersection; LEFT = all A; FULL = both; CROSS = cartesian; SELF = join to itself.
+- Algorithms: nested loop (small), hash (default equi-join), merge (sorted).
+- WHERE on right table kills LEFT JOIN semantics — use ON.
+- NULL-safe "not in": NOT EXISTS beats NOT IN.
+
+## Tips and Edge Cases
+
+- Always qualify columns (`e.name`, not `name`) to avoid ambiguity.
+- Watch for fan-out: a join multiplies rows when the right side has duplicates - count the expected rows.
+- `ON` vs `WHERE`: for LEFT JOINs, filters on the right table in `WHERE` turn it back into an INNER JOIN - put them in `ON`.
+- For "not in B" prefer `NOT EXISTS` over `NOT IN` when NULLs are possible.
+- Joins assume a sensible schema — a well-`[normalized](normalization.md)` design keeps join keys clean.
 
 ## Further Reading
 

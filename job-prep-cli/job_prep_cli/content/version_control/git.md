@@ -1,6 +1,6 @@
 # Git and Version Control
 
-Git fluency is assumed for every 15-20 LPA role - interviewers ask both direct questions and expect clean git habits in take-homes and on-the-job discussions. This note covers commands, branching strategy and collaboration workflows.
+Git fluency is assumed for every 15-20 LPA role - interviewers ask both direct questions and expect clean git habits in take-homes and on-the-job discussions. This note covers commands, branching strategy and collaboration workflows. Think of git as a time machine for code: every commit is a checkpoint, branches are parallel timelines, and merging is how timelines rejoin.
 
 ## Core commands
 
@@ -10,13 +10,17 @@ Git fluency is assumed for every 15-20 LPA role - interviewers ask both direct q
 - `git stash` (park uncommitted work), `git cherry-pick <sha>` (apply one commit), `git revert <sha>` (undo safely), `git reset` (move HEAD).
 - `git diff`, `git show`, `git blame` - inspecting history.
 
+## The three areas (the mental model)
+
+The working tree (your edits), the index/staging area (what you have `git add`ed), and HEAD (the last commit). `git diff` shows tree vs index; `git diff --cached` shows index vs HEAD; `git status` shows all of it. Interviewers ask about these three areas to check you understand git's model, not just the commands.
+
 ## Branching strategies
 
 - **Git Flow**: `main` + `develop` + feature/release/hotfix branches. Predictable for releases; heavier ceremony.
 - **GitHub Flow**: short-lived feature branches off `main`, PR + review, merge. Simple and fast - most startups use this.
 - **Trunk-based**: everyone merges small changes to `main` frequently behind feature flags. Enables CI/CD and is favored by high-scale teams.
 
-Know one strategy deeply (recommend GitHub Flow for interviews) and why trunk-based exists.
+Know one strategy deeply (recommend GitHub Flow for interviews) and why trunk-based exists. The branch model you describe should match the CI/CD story — see [CI/CD](../cloud_devops/ci_cd.md).
 
 ## Pull requests and code reviews
 
@@ -25,13 +29,17 @@ Know one strategy deeply (recommend GitHub Flow for interviews) and why trunk-ba
 - Review checklist: correctness, tests, edge cases, performance, naming, security, no dead code.
 - Resolve conflicts on the branch (rebase or merge main in), then re-run tests.
 
+The review checklist is also the checklist you use when your own take-home or project code is reviewed — the discipline transfers to [project architecture](../projects/project_architecture.md).
+
 ## Rebase vs merge
 
 - `merge` preserves history with merge commits; `rebase` replays your commits on top of the target - linear history, but rewrites your commit SHAs.
 - Golden rule: never rebase shared/public branches.
 - Interactive rebase (`git rebase -i`) squashes and reorders commits before a PR.
 
-## Common interview questions
+The interview answer: merge = non-destructive, preserves the full story; rebase = linear, cleaner history, but dangerous on shared branches. "Squash on merge" (GitHub) gives the linearity without the danger.
+
+## Common Interview Questions
 
 - Difference between `git merge` and `git rebase`?
 - How do you undo a commit that is already pushed? (`git revert` - never force-push shared history)
@@ -39,12 +47,29 @@ Know one strategy deeply (recommend GitHub Flow for interviews) and why trunk-ba
 - How do you resolve a merge conflict?
 - What is `git fetch` vs `git pull`? (`pull = fetch + merge`)
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- `git push --force` on shared branches (destroys teammates' work).
+- Committing `.env` files and secrets (rotate them immediately if it happens).
+- Giant commits that mix unrelated changes (impossible to review or revert).
+- `git pull` when `fetch` + inspect would avoid surprise merges.
+- Not stashing before switching branches, then losing work to a checkout error.
+
+## Quick revision summary
+
+- Three areas: working tree -> index (staged) -> HEAD (committed).
+- Branching: GitHub Flow (simple) vs Git Flow (releases) vs trunk-based (CI/CD).
+- merge preserves history; rebase linearizes it; never rebase shared branches.
+- Undo pushed work with `revert`; `pull = fetch + merge`.
+- Atomic commits, imperative messages, `.gitignore` for secrets.
+
+## Tips and Edge Cases
 
 - Write atomic commits with imperative messages ("Fix login redirect", not "fixed stuff").
 - Use `.gitignore` for secrets and build artifacts; never commit `.env` files.
 - If you accidentally commit a secret: rotate it immediately and rewrite history only if the branch is private.
 - Always pull/rebase before pushing to avoid merge conflicts with teammates.
+- Git habits show up in your portfolio review — see [portfolio tips](../resume_interview/portfolio_tips.md).
 
 ## Further Reading
 

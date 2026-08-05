@@ -1,6 +1,6 @@
 # Overloading and Overriding
 
-Overloading and overriding are the two ways methods get reused and specialized, and the overloading-vs-overriding question appears in almost every 15-20 LPA OOP round. Master the difference and the dispatch rules.
+Overloading and overriding are the two ways methods get reused and specialized, and the overloading-vs-overriding question appears in almost every 15-20 LPA OOP round. Master the difference and the dispatch rules. The memory hook: overloading = "same name, different parameters, same class"; overriding = "same signature, different class (subclass), same intent, new behavior".
 
 ## Method overloading (compile-time polymorphism)
 
@@ -15,6 +15,8 @@ class Calculator {
     double add(double a, double b) { return a + b; }
 }
 ```
+
+Why can't you overload by return type alone? Because `calc.add(1, 2)` would be ambiguous — the compiler cannot tell which version you meant. That is a favourite follow-up question.
 
 ## Method overriding (runtime polymorphism)
 
@@ -33,6 +35,8 @@ class ElectricCar(Vehicle):
         return super().start() + " silently"
 ```
 
+Overriding is the engine of [polymorphism](polymorphism.md): `Vehicle v = new ElectricCar(); v.start()` calls the ElectricCar version at runtime even though the declared type is Vehicle.
+
 ## Static vs dynamic binding recap
 
 | Aspect        | Overloading            | Overriding           |
@@ -50,7 +54,7 @@ class ElectricCar(Vehicle):
 - In Java, private/final/static methods bind statically even if "overridden" in a subclass.
 - Python's `super()` is essential to avoid breaking the parent's initialization when overriding `__init__`.
 
-## Common interview questions
+## Common Interview Questions
 
 - Difference between overloading and overriding - the classic.
 - Can you overload by return type alone? (No - ambiguity.)
@@ -58,12 +62,28 @@ class ElectricCar(Vehicle):
 - What is dynamic method dispatch?
 - How does Python handle overloading? (It doesn't; default args.)
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Claiming Python supports overloading (it does not — the last definition silently wins).
+- Overloading where overriding is needed (and vice versa) — check if it is a subclass relationship.
+- Changing the signature in an override (that is overloading a new method, not overriding).
+- Narrowing access in an override (Java forbids it).
+- Forgetting `super().__init__()` when overriding constructors — see [inheritance](inheritance.md).
+
+## Quick revision summary
+
+- Overloading: same class, different params, compile-time, convenience.
+- Overriding: subclass, same signature, runtime dispatch, specialization.
+- No return-type-only overloading; no static overriding (hiding only).
+- Python: no overloading (default args), always late-bound.
+
+## Tips and Edge Cases
 
 - Answer the flagship question with a table or clear example - structure earns credit.
 - When overriding, always call `super().__init__()` (Python) or `super()` (Java) unless you have a reason not to.
 - Use `@Override`/`@abstractmethod` annotations deliberately in interviews - it signals discipline.
 - Say "overloading is static binding, overriding is dynamic binding" and explain what each means.
+- Overriding quality is governed by Liskov substitution from [inheritance](inheritance.md) — the subclass must honor the parent's contract.
 
 ## Further Reading
 

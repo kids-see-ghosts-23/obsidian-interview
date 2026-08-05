@@ -1,6 +1,6 @@
 # Operating Systems
 
-OS questions are a guaranteed section of 15-20 LPA interviews at Amazon, Google and Flipkart. Focus on processes/threads, synchronization, deadlock, and memory management - the topics interviewers actually ask.
+OS questions are a guaranteed section of 15-20 LPA interviews at Amazon, Google and Flipkart. Focus on processes/threads, synchronization, deadlock, and memory management - the topics interviewers actually ask. Think of the OS as the building's manager: it allocates rooms (memory), schedules who uses the elevator (CPU), and makes sure no two people collide in a corridor (synchronization).
 
 ## Processes vs threads
 
@@ -9,13 +9,17 @@ OS questions are a guaranteed section of 15-20 LPA interviews at Amazon, Google 
 - Process communication: pipes, shared memory, message queues, sockets. Threads communicate through shared memory (with synchronization!).
 - Models: many-to-one, one-to-one, many-to-many user/kernel thread mapping.
 
+The one-sentence answer to "process vs thread": processes are isolated (crash-safe, expensive to create) and threads share memory (fast, but a bug in one thread can corrupt the whole process). Web servers use thread/process pools — the same idea appears in [system design](../system_design/scalability.md) when you discuss handling 10k connections.
+
 ## Scheduling algorithms
 
-- **FCFS**: first come first served - convoy effect.
+- **FCFS**: first come first served - convoy effect (a long job makes everyone wait).
 - **SJF / SRTF**: shortest job first - optimal average waiting time but needs future knowledge.
 - **Round Robin**: fixed time quantum, fair, great responsiveness - most real systems use variants.
-- **Priority scheduling**: starvation risk -> aging.
+- **Priority scheduling**: starvation risk -> aging (gradually raise priority of waiting processes).
 - **MLFQ**: multiple queues with priorities and time slices - used in real OSes.
+
+Compare by metrics: throughput, turnaround, waiting, and response time. Say "Round Robin for responsiveness, SJF for minimal waiting, MLFQ for the real-world mix" — that one line covers the topic.
 
 ## Synchronization
 
@@ -38,6 +42,8 @@ def increment():
         count += 1
 ```
 
+The mutex-vs-semaphore question is a favourite: a mutex is a binary lock with ownership (only the locker can unlock); a semaphore is a counter (a thread can signal another thread's semaphore). Classic example: the producer-consumer problem uses two semaphores (empty slots, filled slots) to coordinate a bounded buffer.
+
 ## Deadlock
 
 Four necessary conditions (all must hold): **mutual exclusion, hold and wait, no preemption, circular wait**.
@@ -45,6 +51,8 @@ Four necessary conditions (all must hold): **mutual exclusion, hold and wait, no
 - **Prevention**: break one condition (e.g., acquire locks in a fixed global order to break circular wait).
 - **Avoidance**: Banker's algorithm - refuse allocations that could lead to deadlock.
 - **Detection/recovery**: wait-for graph cycles; kill or rollback processes.
+
+Real example for interviews: two threads each holding one lock and waiting for the other — thread A locks X then wants Y; thread B locks Y then wants X. Fix: both acquire in the same order (X then Y). This pattern (ordering resources to prevent circular wait) is the same instinct behind avoiding [race conditions in databases](../databases_sql/transactions_isolation.md).
 
 ## Memory management
 
@@ -54,7 +62,9 @@ Four necessary conditions (all must hold): **mutual exclusion, hold and wait, no
 - **Segmentation**: variable-size segments; fragmented.
 - **Thrashing**: too much swapping, throughput collapses.
 
-## Common interview questions
+The mental model: virtual memory is a translator. Programs believe they have a huge private address space; the OS's page table maps each virtual page to a physical frame (or disk). The TLB is the small fast cache of recent translations. LRU page replacement is the same LRU you use in [cache design](../system_design/scalability.md) — systems thinking transfers everywhere.
+
+## Common Interview Questions
 
 - Process vs thread - differences and when to use which.
 - What is deadlock? Give the four conditions and a real example.
@@ -63,7 +73,23 @@ Four necessary conditions (all must hold): **mutual exclusion, hold and wait, no
 - How does a context switch work?
 - Producer-consumer problem with a bounded buffer.
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Saying semaphores and mutexes are identical (ownership is the difference).
+- Listing deadlock conditions but failing to give a concrete two-lock example.
+- Confusing paging with segmentation.
+- Claiming threads are "faster" without mentioning the shared-memory danger.
+- Forgetting TLB when explaining how paging stays fast.
+
+## Quick revision summary
+
+- Process = isolated heavyweight; thread = shared-memory lightweight.
+- Scheduling: RR (responsiveness), SJF (waiting), MLFQ (real OSes).
+- Deadlock needs all 4 conditions; break circular wait by ordering locks.
+- Paging = virtual->physical via page tables + TLB; LRU/FIFO replacement.
+- Mutex = owned binary lock; semaphore = signalable counter.
+
+## Tips and Edge Cases
 
 - Give real examples: deadlock with two locks (A then B in both threads), producer-consumer with a queue.
 - Mention that "threads share address space" is the root of both their speed and their danger.

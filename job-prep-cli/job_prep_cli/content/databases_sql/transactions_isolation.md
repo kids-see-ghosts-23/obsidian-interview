@@ -1,14 +1,14 @@
 # Transactions and Isolation
 
-Transaction isolation levels and their anomalies are a favorite deep-dive topic in 15-20 LPA interviews at Amazon, Flipkart and unicorns. The standard question: "explain isolation levels and what anomalies each prevents."
+Transaction isolation levels and their anomalies are a favorite deep-dive topic in 15-20 LPA interviews at Amazon, Flipkart and unicorns. The standard question: "explain isolation levels and what anomalies each prevents." Think of two cashiers working on the same ledger: without rules, one might read a half-entered entry (dirty read), see a different balance a minute later (non-repeatable read), or count different rows after a refund (phantom). Isolation levels are those rules.
 
 ## Transactions
 
-A transaction groups multiple operations into one atomic unit (BEGIN, COMMIT, ROLLBACK). ACID properties (see acid_properties.md) govern them. The interesting problems appear when transactions run concurrently.
+A transaction groups multiple operations into one atomic unit (BEGIN, COMMIT, ROLLBACK). ACID properties (see [ACID properties](acid_properties.md)) govern them. The interesting problems appear when transactions run concurrently.
 
 ## The three read anomalies
 
-- **Dirty read**: reading a value written by an uncommitted transaction, which may roll back.
+- **Dirty read**: reading a value written by an uncommitted transaction, which may roll back. Like trusting a cashier who hasn't finished and might void the entry.
 - **Non-repeatable read**: within one transaction, the same row reads different values because another transaction committed an update in between.
 - **Phantom read**: within one transaction, the same query returns different row sets because another transaction inserted/deleted rows in between.
 
@@ -30,7 +30,7 @@ A transaction groups multiple operations into one atomic unit (BEGIN, COMMIT, RO
 
 ## How isolation is implemented
 
-- **Pessimistic**: locking - shared (S) locks for reads, exclusive (X) locks for writes; lock until commit. See dbms_internals.md.
+- **Pessimistic**: locking - shared (S) locks for reads, exclusive (X) locks for writes; lock until commit. See [DBMS internals](../core_cs/dbms_internals.md).
 - **Optimistic**: MVCC - readers never block writers; the database keeps multiple versions of rows and readers see a snapshot (Postgres uses this even at Read Committed, snapshot per statement).
 
 ```sql
@@ -40,7 +40,11 @@ UPDATE accounts SET balance = balance + 100 WHERE id = 1;
 COMMIT;
 ```
 
-## Common interview questions
+## The inventory race (a concrete interview scenario)
+
+Two users buy the last item with count = 1. At READ COMMITTED, both reads might see 1, both decrement, and you oversell. At SERIALIZABLE (or SELECT ... FOR UPDATE at lower levels), the second transaction blocks until the first commits, then sees count = 0. This is the classic "which isolation level and why" answer: pick the lowest level that prevents your specific anomaly.
+
+## Common Interview Questions
 
 - Explain the four isolation levels with the anomalies each prevents.
 - What is a dirty read? Give an example.
@@ -48,7 +52,22 @@ COMMIT;
 - How does MVCC provide repeatable reads?
 - Your system has a race on an inventory count - which isolation level and why?
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Mixing up non-repeatable read (row value changes) with phantom read (row set changes) — a row value vs a set of rows.
+- Claiming SERIALIZABLE means "no concurrency" (it serializes the effect, not the execution).
+- Forgetting the defaults: Postgres = Read Committed, MySQL = Repeatable Read.
+- Treating MVCC as "no locks at all" (write-write conflicts still need coordination).
+- Answering "which level?" with the strongest one instead of "the lowest that prevents my anomaly".
+
+## Quick revision summary
+
+- Dirty = uncommitted data; non-repeatable = row changed; phantom = rows added/removed.
+- Matrix: RC fixes dirty; RR fixes non-repeatable; Serializable fixes phantom.
+- Defaults: Postgres RC, MySQL RR (with MVCC + gap locks preventing phantoms there).
+- Pessimistic = locks; optimistic = MVCC snapshots; pick the lowest level that suffices.
+
+## Tips and Edge Cases
 
 - Memorize the anomaly matrix - it is the highest-leverage table in this topic.
 - Use concrete examples (bank balance, inventory count) for each anomaly.

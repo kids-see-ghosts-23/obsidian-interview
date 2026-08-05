@@ -1,6 +1,6 @@
 # Normalization
 
-Normalization questions test whether you understand schema design principles - and interviewers at 15-20 LPA companies love the 1NF to BCNF ladder plus the denormalization counterpoint.
+Normalization questions test whether you understand schema design principles - and interviewers at 15-20 LPA companies love the 1NF to BCNF ladder plus the denormalization counterpoint. Think of it as decluttering a spreadsheet: you split one messy sheet into several clean ones so a fact lives in exactly one place, and changing it once changes it everywhere.
 
 ## Core concepts
 
@@ -22,13 +22,23 @@ Problem: (StudentID, CourseID) -> StudentName, CourseName
 Fix: split into Students, Courses, Enrollments tables.
 ```
 
+## The classic 2NF walkthrough
+
+One table `Enrollment(StudentID, CourseID, StudentName, CourseName)` stores both student facts and course facts mixed with the enrollment fact. Because the key is composite (StudentID + CourseID), StudentName depends only on part of the key — a partial dependency.
+
+Fix: three tables — `Students(StudentID, StudentName)`, `Courses(CourseID, CourseName)`, and `Enrollments(StudentID, CourseID)` with both as foreign keys. Now updating a student's name touches exactly one row, and the [joins](joins.md) that recombine this data are cheap and correct.
+
+## The 3NF to BCNF distinction
+
+3NF allows a non-key attribute to determine another non-key attribute only if... actually, the cleanest statement: 3NF removes transitive dependencies (A -> B -> C means C depends on the key only through B), while BCNF goes further and demands every determinant be a candidate key. The classic BCNF example has overlapping candidate keys: `(student, subject)` and `(student, teacher)` where teacher -> subject. It satisfies 3NF but violates BCNF.
+
 ## Denormalization
 
 - Denormalization reintroduces redundancy deliberately to speed up reads (fewer joins, faster queries) - the standard trade at scale.
 - Techniques: precomputed summary columns, materialized views, caching, storing denormalized documents (NoSQL style).
 - Rule: normalize for correctness and writes; denormalize (or cache) for read-heavy paths, and keep the source of truth normalized.
 
-## Common interview questions
+## Common Interview Questions
 
 - Normalize this table to 3NF (the classic exercise).
 - What is a functional dependency?
@@ -36,12 +46,28 @@ Fix: split into Students, Courses, Enrollments tables.
 - When would you denormalize?
 - What anomalies does normalization prevent?
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Fixing 1NF/2NF issues in the wrong order (you must satisfy each lower form first).
+- Thinking 3NF and BCNF are the same (BCNF is stricter).
+- Over-normalizing every schema, then complaining about slow joins (denormalize deliberately).
+- Ignoring the anomalies story — interviewers love insertion/deletion/update named by name.
+- Forgetting that NULL and default handling changes when you split tables.
+
+## Quick revision summary
+
+- 1NF: atomic cells. 2NF: no partial deps on composite keys. 3NF: no transitive deps. BCNF: every determinant is a candidate key.
+- Anomalies: insertion, deletion, update — all caused by redundancy.
+- Normalize for writes/correctness; denormalize + cache for hot reads.
+- Schema design connects to [joins](joins.md), [aggregations](group_by_aggregations.md), and index choices in [DBMS internals](../core_cs/dbms_internals.md).
+
+## Tips and Edge Cases
 
 - Practice normalizing one messy table (orders with product names embedded) to 3NF on paper before interviews.
 - State anomalies by name (insertion, deletion, update) - it shows precision.
 - BCNF example to remember: a table with overlapping candidate keys (e.g., (student, subject) and (student, teacher) both keys).
 - In system design, schema sketches should be at least 3NF, then denormalize the hot read paths explicitly.
+- The SQL/NoSQL trade-off is the practical extension — see [SQL vs NoSQL](sql_vs_nosql.md).
 
 ## Further Reading
 

@@ -7,12 +7,14 @@
 - [When and how to negotiate](#when-and-how-to-negotiate)
 - [The 15-20 LPA negotiation script](#the-15-20-lpa-negotiation-script)
 - [Common mistakes](#common-mistakes)
-- [Common interview questions](#common-interview-questions)
-- [Tips and edge cases](#tips-and-edge-cases)
+- [Common Interview Questions](#common-interview-questions)
+- [More Mistakes to Avoid](#more-mistakes-to-avoid)
+- [Quick revision summary](#quick-revision-summary)
+- [Tips and Edge Cases](#tips-and-edge-cases)
 - [Further Reading](#further-reading)
 
 
-Negotiating the 15-20 LPA bracket is where candidates leave lakhs on the table. Negotiation in India is structured around CTC components and offer timelines - know the math, the anchors, and the plays.
+Negotiating the 15-20 LPA bracket is where candidates leave lakhs on the table. Negotiation in India is structured around CTC components and offer timelines - know the math, the anchors, and the plays. Think of it as a business deal, not a personal request: you bring market data, a defensible range, and a walk-away number — and the other side expects you to counter.
 
 ## Understanding CTC components
 
@@ -21,6 +23,8 @@ Negotiating the 15-20 LPA bracket is where candidates leave lakhs on the table. 
 - **Stocks/ESOPs**: joining bonus or annual grants - value the 4-year vest with current valuation, but treat it as a bonus, not base.
 - **Perks**: health insurance, meals, LTA, reimbursements - nice but not negotiable money.
 - Compare fixed-to-fixed: "15 LPA with 2L variable" is not "15 LPA".
+
+The fixed-vs-total trap is the most common error: always compare base to base, then stack variable and stock on top. When the recruiter says "18 LPA", ask "how much is fixed?"
 
 ## Anchors and ranges
 
@@ -49,19 +53,34 @@ Negotiating the 15-20 LPA bracket is where candidates leave lakhs on the table. 
 - Negotiating only salary, ignoring notice-period buyout, remote days, and role scope.
 - Making it adversarial - negotiations are conversations, not wars.
 
-## Common interview questions
+## Common Interview Questions
 
 - What is your current CTC and expected CTC?
 - Why do you deserve 18 LPA?
 - We can only offer 14 - can you accept? (Have your walk-away number ready)
 - How flexible is your notice period?
 
-## Tips and edge cases
+## More Mistakes to Avoid
+
+- Panicking and accepting before the 48-hour review window.
+- Underselling because the recruiter "seemed friendly" — the process is designed for a counter.
+- Forgetting to negotiate non-monetary items when the base is capped.
+- Not knowing the market band, so the anchor lands too low.
+
+## Quick revision summary
+
+- Fixed is king; variable and stock are bonuses, not base.
+- Research the band; give a range, not a single number; let them anchor when possible.
+- Negotiate with a written offer; counter fixed first, then perks.
+- Know your walk-away number; never resign before the offer is signed in writing.
+
+## Tips and Edge Cases
 
 - Know your walk-away number before negotiating - it keeps you grounded.
 - Never resign from the current job before the new offer is signed (in writing).
 - Extend the timeline if needed: "I would like 2-3 days to review the complete breakdown."
 - Compensation is only one lever - growth, tech stack and team matter for the next jump to 25-30 LPA.
+- Know the company's bracket before the HR round — see [company-wise insights](company_wise_insights.md).
 
 ## Further Reading
 

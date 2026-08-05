@@ -5,12 +5,14 @@
 - [The classic families](#the-classic-families)
 - [How to approach unknown puzzles](#how-to-approach-unknown-puzzles)
 - [The reasoning behind common answers](#the-reasoning-behind-common-answers)
-- [Common interview questions](#common-interview-questions)
-- [Tips and edge cases](#tips-and-edge-cases)
+- [Common Interview Questions](#common-interview-questions)
+- [Common mistakes beginners make](#common-mistakes-beginners-make)
+- [Quick revision summary](#quick-revision-summary)
+- [Tips and Edge Cases](#tips-and-edge-cases)
 - [Further Reading](#further-reading)
 
 
-While less common than before, puzzles still appear at Indian product companies (Walmart, Directi, some unicorns) in the 15-20 LPA bracket, and reasoning-style questions gate the aptitude screens. This note covers the recurring classic families.
+While less common than before, puzzles still appear at Indian product companies (Walmart, Directi, some unicorns) in the 15-20 LPA bracket, and reasoning-style questions gate the aptitude screens. This note covers the recurring classic families. The skill that transfers: structured thinking under pressure — the same muscle as [logical reasoning](../aptitude_reasoning/logical_reasoning.md) and [quantitative aptitude](../aptitude_reasoning/quantitative.md).
 
 ## The classic families
 
@@ -38,6 +40,8 @@ While less common than before, puzzles still appear at Indian product companies 
   2 weighings always.
 ```
 
+The information-theory lens is the differentiator: with 3 outcomes per weighing, 2 weighings distinguish 3^2 = 9 cases, so 8 coins fit easily; 12 coins (24 possible cases) need 3 weighings (27 outcomes). Saying "each weighing is a ternary decision" instantly shows senior-level reasoning.
+
 ## The reasoning behind common answers
 
 - **Monty Hall**: switching wins 2/3 - the host's reveal conveys information; simulate 3 doors to internalize.
@@ -46,7 +50,7 @@ While less common than before, puzzles still appear at Indian product companies 
 - **Handshakes with n people**: n*(n-1)/2.
 - **Chessboard squares**: 1^2 + 2^2 + ... + 8^2 = 204.
 
-## Common interview questions
+## Common Interview Questions
 
 - You have 8 identical balls, one is heavier. Minimum weighings?
 - Why does switching doors in Monty Hall improve your odds?
@@ -55,7 +59,22 @@ While less common than before, puzzles still appear at Indian product companies 
 - Two ropes each burn in 60 minutes unevenly - measure 45 minutes.
 - A couple has two children; at least one is a boy. Probability both are boys? (1/3)
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Jumping to an answer without restating assumptions.
+- Guessing when a structured partial answer scores better.
+- Forgetting that probability puzzles often hinge on conditioning (the boy-girl paradox).
+- Solving a variant of the puzzle the interviewer did not ask.
+- Ignoring the lower-bound argument (how many outcomes each step gives).
+
+## Quick revision summary
+
+- Families: weighing, probability, jugs, relative speed, bulbs, river crossing, counting.
+- Method: assumptions -> smallest case -> model -> information bound -> answer + proof.
+- Key numbers: 3 outcomes per weighing; handshakes n(n-1)/2; clock |30H - 5.5M|.
+- Process is scored more than the answer — think out loud.
+
+## Tips and Edge Cases
 
 - Think out loud - interviewers score the process, not just the answer.
 - Name the tool: "this is a ternary decision problem, so each weighing gives 3 outcomes".

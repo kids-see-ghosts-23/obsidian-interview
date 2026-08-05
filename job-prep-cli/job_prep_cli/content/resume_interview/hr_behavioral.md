@@ -1,6 +1,6 @@
 # HR and Behavioral Rounds
 
-The HR/behavioral round at Indian product companies decides offers even at 15-20 LPA - a strong technical round can still lose to a weak "tell me about yourself". These rounds are coachable: structure your stories, prepare the standard questions, and know the traps.
+The HR/behavioral round at Indian product companies decides offers even at 15-20 LPA - a strong technical round can still lose to a weak "tell me about yourself". These rounds are coachable: structure your stories, prepare the standard questions, and know the traps. Think of it as an audition, not an interrogation: they want evidence you are pleasant, honest, and growth-minded — the technical interview already proved your coding.
 
 ## The STAR method
 
@@ -14,6 +14,8 @@ Structure every behavioral answer:
 Weak: "I fixed a bug in the payment module."
 Strong (STAR): "Our payment webhook was double-processing retries (S). I was assigned to fix it (T). I added an idempotency key lookup and a unique constraint on the DB, with a retry test suite (A). Duplicate charges dropped to zero and we shipped the fix within a sprint (R)."
 
+Note the result is measurable. The same discipline — quantify the outcome — is what makes a [resume](resume_guidelines.md) bullet land, applied to speech.
+
 ## The mandatory questions
 
 - **Tell me about yourself**: 2-minute formula - current role/education -> key skills and projects -> why this role/company. Never recite the resume.
@@ -26,7 +28,7 @@ Strong (STAR): "Our payment webhook was double-processing retries (S). I was ass
 ## Salary and expectations early in HR rounds
 
 - HR may ask current CTC, expected CTC, and notice period in the first call - know your numbers and a non-committal-but-clear stance.
-- Never undersell first: "I am targeting 15-18 LPA based on market benchmarks and my skills" - then let the process justify it (see negotiation_tips.md).
+- Never undersell first: "I am targeting 15-18 LPA based on market benchmarks and my skills" - then let the process justify it (see [negotiation tips](negotiation_tips.md)).
 - Notice period: have a truthful answer (30/60/90 days) and any buyout feasibility ready.
 
 ## Red flags to avoid
@@ -36,7 +38,7 @@ Strong (STAR): "Our payment webhook was double-processing retries (S). I was ass
 - "I will do anything" desperation answers - companies want selective candidates.
 - Arguing with HR about process rules; stay professional and solution-oriented.
 
-## Common interview questions
+## Common Interview Questions
 
 - Why do you want to join our company?
 - Describe a time you took initiative.
@@ -44,12 +46,28 @@ Strong (STAR): "Our payment webhook was double-processing retries (S). I was ass
 - Have you ever had a disagreement with a team member?
 - What motivates you?
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Reciting the resume for "tell me about yourself".
+- Stories without results (no STAR Result = half an answer).
+- Negative framing of the previous employer or current job.
+- Rambling without a structure — practicing aloud fixes this.
+- One weak story reused for every question.
+
+## Quick revision summary
+
+- STAR: Situation, Task, Action, Result — action in first person, result measurable.
+- Prepare 6-8 stories: achievement, failure, conflict, leadership, learning, deadline.
+- Salary: state a market-based range, never undersell first.
+- Honesty beats polish; desperation reads as a red flag.
+
+## Tips and Edge Cases
 
 - Prepare 6-8 STAR stories covering: achievement, failure, conflict, leadership, learning, deadline - reuse them across questions.
 - Practice out loud or record yourself; delivery matters as much as content.
 - HR rounds also test communication - answer in complete, structured sentences, not fragments.
 - Send a thank-you note after the round; it is noticed more often than you think.
+- Behavioral answers also matter in technical rounds — Amazon maps everything to its leadership principles, see [company-wise insights](company_wise_insights.md).
 
 ## Further Reading
 

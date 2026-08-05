@@ -1,6 +1,6 @@
 # Classes and Objects
 
-Classes and objects are the bedrock of OOP interviews at every 15-20 LPA company. Interviewers check that you can model real-world entities cleanly and that you understand constructors, `this`/`self`, and the memory model behind object creation.
+Classes and objects are the bedrock of OOP interviews at every 15-20 LPA company. Interviewers check that you can model real-world entities cleanly and that you understand constructors, `this`/`self`, and the memory model behind object creation. Think of a class as a cookie cutter and an object as a cookie: the cutter defines the shape once, and every cookie you stamp out has that same shape but its own decorations.
 
 ## Core concepts
 
@@ -26,6 +26,8 @@ class BankAccount:
         return self.balance
 ```
 
+Notice the design instinct: `withdraw` refuses to create an invalid state. That instinct — objects must never exist in a broken state — is exactly what [encapsulation](encapsulation.md) formalizes.
+
 ## Memory model
 
 - Objects live on the **heap**; local references/pointers live on the **stack**.
@@ -39,13 +41,19 @@ b.append(4)
 print(a)       # [1, 2, 3, 4]
 ```
 
+The one-liner: `a = b` does not copy; it makes two names for one object. If the interviewer asks why mutating `b` changed `a`, this is the answer. Shallow vs deep copy explains the rest of the "unexpected mutation" family.
+
 ## Instance vs class vs static members
 
 - **Instance members**: belong to one object (most attributes).
 - **Class/static members**: shared across all instances (`@classmethod`, Java `static` fields).
 - Use class-level state sparingly; shared mutable state across instances is a common source of bugs.
 
-## Common interview questions
+## Modeling: nouns become classes, verbs become methods
+
+The modeling skill is what the "design a bank account / parking lot / movie ticket" questions test. Name the entities (BankAccount, Customer), give each the attributes it owns (owner, balance), and the behaviors that mutate them (deposit, withdraw). The entity breakdown for a parking lot is exactly the kind of thinking you will reuse in a [low-level design](../system_design/low_level_design.md) round.
+
+## Common Interview Questions
 
 - Design a class for a bank account / parking spot / movie ticket (modeling test).
 - What is the difference between a class and an object?
@@ -53,12 +61,28 @@ print(a)       # [1, 2, 3, 4]
 - Why does copying an object sometimes mutate the original?
 - Constructor chaining and default values.
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Confusing the blueprint (class) with an instance (object).
+- Aliasing bugs from assuming `=` copies (it does not).
+- Using class-level mutable state where instance state belongs.
+- Ignoring validation in constructors, letting objects exist in invalid states.
+- Forgetting to call the parent constructor in subclasses (see [inheritance](inheritance.md)).
+
+## Quick revision summary
+
+- Class = blueprint; object = instance; state + behavior bundled.
+- Objects on the heap, references on the stack; `=` shares, it does not copy.
+- Constructors set up valid state; validation belongs in the constructor.
+- Nouns -> classes, verbs -> methods, relationships -> references.
+
+## Tips and Edge Cases
 
 - Model nouns (entities) as classes, verbs as methods - keep responsibilities small.
 - Favor immutable objects for value-like entities (use dataclasses or final fields).
 - Mention that shallow copy vs deep copy explains most "unexpected mutation" bugs.
 - In interviews, sketch the attributes and methods before writing code.
+- The four pillars (inheritance, polymorphism, encapsulation, abstraction) all build on this note — see the [OOP section](inheritance.md) for the rest.
 
 ## Further Reading
 

@@ -1,16 +1,16 @@
 # Low-Level Design
 
-Low-level design (LLD) rounds decide 15-20 LPA offers at product companies like Flipkart, Zomato and Swiggy. The expectation: model a real system (parking lot, elevator, splitwise) with clean OOP, SOLID principles and sensible design patterns - in 60-90 minutes.
+Low-level design (LLD) rounds decide 15-20 LPA offers at product companies like Flipkart, Zomato and Swiggy. The expectation: model a real system (parking lot, elevator, splitwise) with clean OOP, SOLID principles and sensible design patterns — in 60-90 minutes. Think of it as building with LEGO: the interviewer wants to see you pick the right bricks (classes), connect them cleanly (relationships), and make them easy to rearrange (extensibility). The OOP foundations live in the [OOP section](../oop/classes_objects.md) — revisit those notes if IS-A vs HAS-A feels shaky.
 
-## SOLID principles
+## SOLID principles (memorize with one-line examples)
 
-- **S - Single Responsibility**: a class has one reason to change.
+- **S - Single Responsibility**: a class has one reason to change. A `UserService` should not also format PDFs.
 - **O - Open/Closed**: open for extension, closed for modification - add behavior via subclassing or composition, not by editing existing classes.
-- **L - Liskov Substitution**: subclasses must be usable wherever their base class is expected.
-- **I - Interface Segregation**: no client should depend on methods it does not use - split fat interfaces.
-- **D - Dependency Inversion**: depend on abstractions, not concretions - inject dependencies.
+- **L - Liskov Substitution**: subclasses must be usable wherever their base class is expected. A `Square extends Rectangle` that breaks `setWidth` semantics violates it.
+- **I - Interface Segregation**: no client should depend on methods it does not use - split fat interfaces (a `Printer` interface with `scan()` forces copiers to implement scan).
+- **D - Dependency Inversion**: depend on abstractions, not concretions - inject dependencies (constructor injection) instead of `new`-ing them inside.
 
-During the LLD round, naming these principles while defending your design earns strong credit.
+During the LLD round, naming these principles while defending your design earns strong credit. Each one pairs naturally with an OOP concept: L with [inheritance](../oop/inheritance.md), D with [abstraction](../oop/abstraction.md), O with [polymorphism](../oop/polymorphism.md).
 
 ## Design patterns cheat sheet
 
@@ -26,7 +26,7 @@ During the LLD round, naming these principles while defending your design earns 
 ```python
 from abc import ABC, abstractmethod
 
-class PaymentStrategy(ABC):
+class PaymentStrategy(ABC):          # Strategy pattern
     @abstractmethod
     def pay(self, amount): ...
 
@@ -37,6 +37,14 @@ class CardPayment(PaymentStrategy):
 class UpiPayment(PaymentStrategy):
     def pay(self, amount):
         print(f"Paid {amount} via UPI")
+
+# The checkout accepts ANY strategy — new payment methods plug in without
+# touching the checkout code (this is the Open/Closed principle in action).
+class Checkout:
+    def __init__(self, strategy: PaymentStrategy):
+        self.strategy = strategy
+    def process(self, amount):
+        self.strategy.pay(amount)
 ```
 
 ## UML essentials
@@ -45,16 +53,16 @@ class UpiPayment(PaymentStrategy):
 - **Sequence diagram**: objects as lifelines, messages as arrows over time.
 - Draw a class diagram before writing code - it structures the whole round.
 
-## How to approach an LLD round
+## How to approach an LLD round (the framework)
 
-1. Restate requirements and clarify ambiguities (parking spots types, pricing rules).
-2. List entities and their attributes; identify relationships.
+1. Restate requirements and clarify ambiguities (parking spots types, pricing rules). Ask 3-4 scoping questions first — interviewers grade you on this.
+2. List entities and their attributes; identify relationships (IS-A vs HAS-A — see [inheritance](../oop/inheritance.md) and [composition](../oop/encapsulation.md)).
 3. Sketch the class diagram.
 4. Implement core classes with the required operations.
-5. Discuss extensibility: where would a new requirement plug in?
+5. Discuss extensibility: where would a new requirement plug in? (New vehicle type, new pricing rule, new notification channel.)
 6. Mention threading/consistency only if the problem implies concurrency.
 
-## Common interview questions
+## Common Interview Questions
 
 - Parking lot (vehicle types, pricing, floors) - the most common LLD.
 - Elevator control system.
@@ -64,12 +72,29 @@ class UpiPayment(PaymentStrategy):
 - Design a chess game or snake and ladder.
 - Ride-sharing booking flow (entities + state machine).
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Jumping to code without listing entities first.
+- God classes that do everything (violates S and I).
+- Using inheritance where composition fits (see the HAS-A test in [inheritance](../oop/inheritance.md)).
+- Using floats for money — always use value objects/integers (paise/cents).
+- Over-engineering: adding factories, observers and 6 patterns where the problem needs 3 clean classes.
+- Ignoring extensibility — the interviewer always follows up with "now add X".
+
+## Quick revision summary
+
+- SOLID: one-liner each — S single job, O extend don't modify, L substitutable, I small interfaces, D depend on abstractions.
+- Patterns to know cold: Singleton, Factory, Builder, Observer, Strategy, Decorator, Adapter.
+- LLD flow: clarify -> entities -> class diagram -> code -> extensibility -> concurrency.
+- Money = value objects; fixed sets = enums; varying behavior = interfaces.
+
+## Tips and Edge Cases
 
 - Over-engineering is punished: solve the stated requirements cleanly, then mention extension points.
 - Use enums for fixed sets (vehicle types, states) and interfaces for behaviors that vary.
 - Make objects immutable where possible; use value objects for money (never floats).
 - Practice 5-6 LLD problems on a whiteboard or editor before the interview.
+- A clean LLD maps directly to your [project architecture](../projects/project_architecture.md) — reuse the same layering instincts in both.
 
 ## Further Reading
 

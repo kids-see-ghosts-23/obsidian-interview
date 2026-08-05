@@ -1,11 +1,11 @@
 # SQL vs NoSQL
 
-"SQL or NoSQL for this feature?" is a mandatory system-design question at 15-20 LPA companies. Interviewers want a decision framework, not a favorite religion - and concrete knowledge of Redis, MongoDB and Cassandra.
+"SQL or NoSQL for this feature?" is a mandatory system-design question at 15-20 LPA companies. Interviewers want a decision framework, not a favorite religion - and concrete knowledge of Redis, MongoDB and Cassandra. Think of it as choosing between a structured ledger (SQL: fixed columns, strict rules, easy to audit) and a loose notebook (NoSQL: flexible notes, fast to scribble, harder to cross-check).
 
 ## Relational (SQL)
 
 - Fixed schema (tables, columns, types), enforced with constraints.
-- Joins, transactions, ACID (see acid_properties.md), rich query language, mature tooling.
+- Joins, transactions, ACID (see [ACID properties](acid_properties.md)), rich query language, mature tooling.
 - Strengths: relations and referential integrity, ad-hoc analytics, strong consistency.
 - Weaknesses: vertical scaling, schema migrations are disruptive, joins get expensive at scale.
 
@@ -16,7 +16,7 @@
 - **Columnar / Wide-column** (Cassandra, HBase, Bigtable): massive write throughput, time-series, IoT, event logs.
 - **Graph** (Neo4j): relationships first - social graphs, fraud detection, recommendation paths.
 
-## The decision framework
+## The decision framework (memorize this order)
 
 Choose SQL when:
 
@@ -31,7 +31,7 @@ Choose NoSQL when:
 - The workload is simple lookups or scans (KV, time-series).
 - Consistency can be relaxed (feeds, logs, analytics).
 
-Real systems are polyglot - Postgres for core + Redis for cache + Elasticsearch for search + Kafka for events + S3 for blobs.
+Real systems are polyglot - Postgres for core + Redis for cache + Elasticsearch for search + Kafka for events + S3 for blobs. This is the same pragmatism covered in [real-world tradeoffs](../system_design/real_world_tradeoffs.md).
 
 ## Redis, MongoDB, Cassandra quick notes
 
@@ -39,7 +39,9 @@ Real systems are polyglot - Postgres for core + Redis for cache + Elasticsearch 
 - **MongoDB**: document store with flexible schema, indexes, replica sets and sharding; great for catalogs and logs; consistency tunable.
 - **Cassandra**: wide-column, AP, partition-key design drives everything (avoid hot partitions, denormalize heavily); built for multi-datacenter writes.
 
-## Common interview questions
+The CAP behaviour behind these choices is in [CAP theorem](cap_theorem.md): Cassandra is AP by default, ZooKeeper and most SQL primaries are CP — say which when asked.
+
+## Common Interview Questions
 
 - When would you use MongoDB over Postgres, and vice versa?
 - Your e-commerce cart needs to scale - SQL or NoSQL?
@@ -47,12 +49,28 @@ Real systems are polyglot - Postgres for core + Redis for cache + Elasticsearch 
 - Why do companies use multiple databases?
 - What is the CAP behavior of each NoSQL store?
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Answering with a single database name instead of walking the framework.
+- Claiming NoSQL "doesn't support transactions" (Redis and MongoDB both support transactions in some form).
+- Forgetting schema migrations as a real cost of SQL at scale.
+- Choosing NoSQL "for scale" when the bottleneck is a missing index, not the database type.
+- Ignoring join and aggregation needs (analytics in SQL is far easier — see [GROUP BY and aggregations](group_by_aggregations.md)).
+
+## Quick revision summary
+
+- SQL: relations, transactions, analytics, strong consistency — vertical scale.
+- NoSQL: flexible schema, horizontal scale, simple lookups — KV, document, wide-column, graph.
+- Walk the framework: relations? transactions? read/write ratio? scale? consistency?
+- Polyglot persistence is the real-world default; start SQL, add stores as needed.
+
+## Tips and Edge Cases
 
 - Never answer with a single database name - walk the framework: relations? transactions? read/write ratio? scale?
 - Mention the migration cost: going SQL -> NoSQL is expensive; start SQL, add specialized stores as the workload demands.
 - Say "polyglot persistence" - it signals senior-level pragmatism.
 - Know one deep example per store: Redis sorted sets for leaderboards, Cassandra wide rows for time series, MongoDB aggregation pipeline for analytics.
+- Schema design for both families connects to [normalization](normalization.md) and index choices in [DBMS internals](../core_cs/dbms_internals.md).
 
 ## Further Reading
 

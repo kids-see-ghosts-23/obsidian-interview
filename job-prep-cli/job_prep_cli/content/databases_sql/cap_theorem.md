@@ -1,6 +1,6 @@
 # CAP Theorem
 
-The CAP theorem is the framework for every distributed-system database question in 15-20 LPA interviews. Interviewers check that you understand it precisely - including the common misunderstanding.
+The CAP theorem is the framework for every distributed-system database question in 15-20 LPA interviews. Interviewers check that you understand it precisely - including the common misunderstanding. Think of two bank branches connected by a broken phone line: if a customer deposits at branch A while branch B cannot hear about it, do you tell branch B's customer "yes, here's your balance" (availability, maybe stale) or "sorry, I can't confirm" (consistency)? CAP says you must pick one during the outage.
 
 ## The theorem
 
@@ -14,7 +14,7 @@ In a distributed system, when a **network partition** occurs (nodes cannot talk 
 
 ## The common misunderstanding
 
-CAP is NOT "pick 2 of 3 at all times". Without a partition, a well-designed system provides both C and A. The choice of CP vs AP only matters when the network splits. Also, CAP consistency is about linearizability of a single operation - different from ACID's consistency (which includes constraints and transactions).
+CAP is NOT "pick 2 of 3 at all times". Without a partition, a well-designed system provides both C and A. The choice of CP vs AP only matters when the network splits. Also, CAP consistency is about linearizability of a single operation - different from ACID's consistency (which includes constraints and transactions; see [ACID properties](acid_properties.md)).
 
 ## CP vs AP in practice
 
@@ -30,10 +30,10 @@ Partition happens!
 ## From CAP to the real world
 
 - Distributed databases choose a base behavior, not a permanent state: DynamoDB and Cassandra are "eventually consistent AP" by default with tunable consistency (QUORUM reads raise consistency).
-- Real systems are polyglot: strong consistency where money is involved, eventual where feeds are fine.
+- Real systems are polyglot: strong consistency where money is involved, eventual where feeds are fine. This per-feature choice is the same instinct you apply in [scalability](../system_design/scalability.md) and [real-world tradeoffs](../system_design/real_world_tradeoffs.md).
 - Related: the PACELC extension - even without a partition, you trade latency (L) vs consistency (C) - worth naming in senior interviews.
 
-## Common interview questions
+## Common Interview Questions
 
 - Explain CAP with an example of each choice.
 - Is a single-node database CAP-compliant? (Trivially yes - no partition possible.)
@@ -41,12 +41,28 @@ Partition happens!
 - What consistency does DynamoDB default to? (Eventual; tunable.)
 - How does a leader-based replicated DB behave under partition? (Fails over or refuses writes - CP-leaning.)
 
-## Tips and edge cases
+## Common mistakes beginners make
+
+- Saying "pick any 2 of 3" — the choice is only forced during a partition.
+- Confusing CAP consistency with ACID consistency.
+- Calling a single-node DB "CP" as if it made a choice (it never faces a partition).
+- Forgetting that availability means "a response", not "the correct response".
+- Treating a database as permanently CP or AP (DynamoDB/Cassandra are tunable).
+
+## Quick revision summary
+
+- Partition happens -> choose C or A; partitions are inevitable so P is not optional.
+- CP: refuse to be stale (ZooKeeper, banking). AP: answer anyway (Cassandra, feeds).
+- CAP consistency = linearizability of one operation; ACID consistency = constraints/transactions.
+- PACELC: even without partitions, latency vs consistency trade-offs exist.
+
+## Tips and Edge Cases
 
 - Start with the definition of a partition - most candidates skip it and confuse themselves.
 - Use concrete systems: ZooKeeper (CP), Cassandra (AP) - and say what the trade-off costs each.
 - Name PACELC to differentiate yourself; then explain it briefly.
 - Relate CAP to system-design answers: "this feature needs CP because money/state, that one is AP because feed".
+- The practical store-level consequences appear in [SQL vs NoSQL](sql_vs_nosql.md).
 
 ## Further Reading
 
