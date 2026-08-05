@@ -1,0 +1,12 @@
+{
+  "cssTheme": "Ember Graphite",
+  "theme": "obsidian",
+  "interfaceFontFamily": "Apercu Mono Pro,Source Code Pro",
+  "textFontFamily": "Apercu Mono Pro,Source Code Pro",
+  "monospaceFontFamily": "Apercu Mono Pro,Source Code Pro",
+  "baseFontSizeAction": true,
+  "accentColor": "#ffffff",
+  "baseFontSize": 13,
+  "showRibbon": true,
+  "showViewHeader": true
+}

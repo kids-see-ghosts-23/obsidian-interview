@@ -1,0 +1,267 @@
+{
+  "main": {
+    "id": "c4a6055913e5205c",
+    "type": "split",
+    "children": [
+      {
+        "id": "a7099b2d1b15b95c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "bc3cbb2bae4faa4c",
+            "type": "leaf",
+            "state": {
+              "type": "terminal-view",
+              "state": {
+                "tabs": [
+                  {
+                    "name": "Terminal 1",
+                    "color": "",
+                    "cwd": "C:\\Users\\Karan\\Downloads\\15",
+                    "bufferSerial": "Microsoft Windows [Version 10.0.22631.6199]\r\n(c) Microsoft Corporation. All rights reserved.\r\n\r\nC:\\Users\\Karan\\Downloads\\15>freebuff\u001b[1B\u001b[36D\u001b[?1049h\u001b[H\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mCreate personalized, automated customer journeys across multiple channels using real-time data and powerful segmentation to boost en…\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191;4mcustomer.io ↗\u001b[38;2;255;255;255;24m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249mImportant find: the Copilot plugin's \u001b[38;2;255;133;52;48;2;55;65;81;1m data.json \u001b[38;2;241;245;249;49;22m contains a real \u001b[38;2;255;133;52;48;2;55;65;81;1m sk-... \u001b[38;2;241;245;249;49;22m API key. Pushing that — even to a private repo — would embed a live \u001b[38;2;255;255;255m             \r\n  \u001b[38;2;241;245;249mcredential in git history. Let me check the other flagged files precisely:\u001b[38;2;255;255;255m                                                                                 \r\n                                                                                                                                                             \r\n  \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249m▸ basher\u001b[2m completed ✓\u001b[38;2;255;255;255;22m                                                                                                                                 \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191;3m--- copilot data.json keys --- \"activeEmbeddingModels\": \"activeModels\": \"amazonBedrockApiKey\": \"amazonBedrockRegion\":...\u001b[38;2;255;255;255;23m                             \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249m• \u001b[1mThinking\u001b[38;2;255;255;255;22m                                                                                                                                                 \r\n    \u001b[38;2;172;179;191;3m...credentials & caches - do not commit .obsidian/plugins/copilot/data.json .obsidian/plugins/share-note/data.json \u001b[38;2;255;255;255;23m                                      \r\n    \u001b[38;2;172;179;191;3m.obsidian/plugins/text-extractor/cache/ EOF git init -b main git add -A git -c user.name=karan -c user.email=... commit -m \"...\" ``` Actually \u001b[38;2;255;255;255;23m           \r\n    \u001b[38;2;172;179;191;3mglobal config already set, so plain `git commit` works. Then create repo and push. I'll do init/commit first, verify status, then gh create + push\u001b[38;2;255;255;255;23m       \r\n    \u001b[38;2;172;179;191;3m separately (so I can catch errors). Commit message: \"Add job-prep-cli interview knowledge base generator and generated notes\". Let me write the \u001b[38;2;255;255;255;23m        \r\n    \u001b[38;2;172;179;191;3m.gitignore via write_file (cleaner than heredoc), then run git commands.\u001b[38;2;255;255;255;23m                                                                                 \r\n                                                                                                                                                             \r\n  \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249;1mLead Docket\u001b[38;2;255;255;255;22m                                                                                                                                       \u001b[38;2;172;179;191mAd\u001b[38;2;255;255;255m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mStreamline your legal leads from capture to conversion with automation and real-time insights that keep your firm moving faster.\u001b[38;2;255;255;255m      \u001b[38;2;172;179;191;4mfilevine.com ↗\u001b[38;2;255;255;255;24m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249mConfirmed — the Copilot \u001b[38;2;255;133;52;48;2;55;65;81;1m data.json \u001b[38;2;241;245;249;49;22m holds real API keys (\u001b[38;2;255;133;52;48;2;55;65;81;1m anthropicApiKey \u001b[38;2;241;245;249;49;22m, \u001b[38;2;255;133;52;48;2;55;65;81;1m azureOpenAIApiKey \u001b[38;2;241;245;249;49;22m, \u001b[38;2;255;133;52;48;2;55;65;81;1m sk-... \u001b[38;2;241;245;249;49;22m), and \u001b[38;2;255;133;52;48;2;55;65;81;1m share-note/data.json \u001b[38;2;241;245;249;49;22m has an \u001b[38;2;255;133;52;48;2;55;65;81;1m apiKey \u001b[38;2;241;245;249;49;22m \u001b[38;2;255;255;255m    \r\n  \u001b[38;2;241;245;249mtoo. I'll exclude those plus the regenerable text-extractor cache from the commit — the rest of the vault (97 MB → ~88 MB after exclusions) goes in as \u001b[38;2;255;255;255m    \r\n  \u001b[38;2;241;245;249myou asked. First the root \u001b[38;2;255;133;52;48;2;55;65;81;1m .gitignore \u001b[38;2;241;245;249;49;22m:\u001b[38;2;255;255;255m                                                                                                                    \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249m• \u001b[1mCreate\u001b[22m .gitignore\u001b[38;2;255;255;255m                                                                                                                                        \r\n                                                                                                                                                             \r\n  \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249;1mVida AI Agent Platform\u001b[38;2;255;255;255;22m                                                                                                                            \u001b[38;2;172;179;191mAd\u001b[38;2;255;255;255m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mVida empowers enterprises to easily build and scale lifelike AI agents that handle customer interactions across voice, text, and email s…\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191;4mvida.io ↗\u001b[38;2;255;255;255;24m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n                                                                                                                                                             \r\n  \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;158;252;98m▸ \u001b[38;2;241;245;249mbasher\u001b[38;2;158;252;98;2m ● running\u001b[38;2;255;255;255;22m                                                                                                                                   \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249;3m...\u001b[38;2;255;255;255;23m                                                                                                                                                  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n\u001b[48;2;51;65;85m \u001b[38;2;110;127;181;2mw\u001b[38;2;131;146;192mo\u001b[38;2;142;155;197;22mr\u001b[38;2;163;174;208mk\u001b[38;2;174;183;213mi\u001b[38;2;195;202;224mn\u001b[38;2;205;211;230;1mg\u001b[38;2;227;230;241m.\u001b[38;2;228;231;241m.\u001b[38;2;89;109;170;22;2m.\u001b[38;2;255;255;255;22m                                                          \u001b[48;2;32;35;39m                                                                         \u001b[38;2;163;174;208m3m 11s\u001b[38;2;255;255;255m   \u001b[38;2;163;174;208m■ Esc\u001b[38;2;255;255;255m \r\n\u001b[49m \u001b[38;2;172;179;191m╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mEasily embed Moosend's powerful email marketing and automation features into your apps with a simple, flexible REST API that drives engagement.\u001b[38;2;255;255;255m    \u001b[38;2;172;179;191m  Ad\u001b[38;2;255;255;255m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m                                                                                                                                                         \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;0;0;0;48;2;172;179;191;1m Learn More \u001b[38;2;255;255;255;49;22m \u001b[38;2;172;179;191;4mmoosend.com\u001b[38;2;255;255;255;24m                                                                                                                                \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m \r\n\u001b[38;2;241;245;249m╭───────── ↑ You need a prompt that instructs an AI to build the CLI tool. Below is the complete, detailed prompt you can use. It spec... (+ 49) ↑ ─────────╮\r\n│\u001b[38;2;255;255;255m                                                                                                                                                           \u001b[38;2;241;245;249m│\r\n│\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191mEnter a coding task or / for commands\u001b[38;2;255;255;255m                                                                                                                    \u001b[38;2;241;245;249m│\r\n│\u001b[38;2;255;255;255m                                                                                                                                                           \u001b[38;2;241;245;249m│\r\n╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[10A\u001b[10D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
+                  }
+                ],
+                "activeIndex": 0
+              },
+              "icon": "zap",
+              "title": "Terminal"
+            }
+          },
+          {
+            "id": "a9fa1e0d8742098d",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "job-prep-cli/job_prep_cli/content/dsa/arrays.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "arrays"
+            }
+          },
+          {
+            "id": "333afcc7d9edd8aa",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "job-prep-cli/job_prep_cli/content/web_development/frameworks_libraries.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "frameworks_libraries"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "75bb172abcb9c581",
+    "type": "split",
+    "children": [
+      {
+        "id": "e6b07e4d8a560b1c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "0df5af5039b19590",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "byCreatedTime",
+                "autoReveal": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "459fadae61ec4b6a",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabeticalReverse"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "b80a860e34f21092",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          },
+          {
+            "id": "e23b951cd0ba2c44",
+            "type": "leaf",
+            "state": {
+              "type": "surfing-tab-tree",
+              "state": {},
+              "icon": "lucide-ghost",
+              "title": "surfing-tab-tree"
+            }
+          },
+          {
+            "id": "d4549d70110b01d0",
+            "type": "leaf",
+            "state": {
+              "type": "surfing-tab-tree",
+              "state": {},
+              "icon": "chrome",
+              "title": "Surfing Tab Tree"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 200
+  },
+  "right": {
+    "id": "a5d625c103f0f075",
+    "type": "split",
+    "children": [
+      {
+        "id": "845f6b5fbd165000",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "6f2f13d1368dc66e",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "CC/SEE.md",
+                "collapseAll": true,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for SEE"
+            }
+          },
+          {
+            "id": "9e8bfeab7f801378",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "CC/SEE.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from SEE"
+            }
+          },
+          {
+            "id": "e74aa7e662b2f14a",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "9c50cca92648a38c",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Finance/freebuff/see.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of see"
+            }
+          }
+        ],
+        "currentTab": 3
+      }
+    ],
+    "direction": "horizontal",
+    "width": 200,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false,
+      "publish:Publish changes...": false,
+      "new-3d-graph:Open 3d graph": false,
+      "obsidian-extract-pdf-highlights:PDF Highlights": false,
+      "obsidian-excalidraw-plugin:New drawing": false,
+      "surfing:surfing-bookmark-manager": false,
+      "obsidian-media-db-plugin:Add new Media DB entry": false,
+      "lean-terminal:Open terminal": false
+    }
+  },
+  "active": "bc3cbb2bae4faa4c",
+  "lastOpenFiles": [
+    "job-prep-cli/job_prep_cli/content/web_development/frameworks_libraries.md",
+    "job-prep-cli/job_prep_cli/content/resume_interview/resume_guidelines.md",
+    "job-prep-cli/job_prep_cli/content/resume_interview/portfolio_tips.md",
+    "job-prep-cli/job_prep_cli/content/resume_interview/hr_behavioral.md",
+    "job-prep-cli/job_prep_cli/content/resume_interview/puzzles_brainteasers.md",
+    "job-prep-cli/job_prep_cli/content/resume_interview/company_wise_insights.md",
+    "job-prep-cli/job_prep_cli/content/resume_interview/negotiation_tips.md",
+    "job-prep-cli/job_prep_cli/content/projects/project_ideas.md",
+    "job-prep-cli/job_prep_cli/content/projects/project_architecture.md",
+    "job-prep-cli/job_prep_cli/content/projects/deploying_projects.md",
+    "job-prep-cli/job_prep_cli/content/cloud_devops/basics.md",
+    "job-prep-cli/job_prep_cli/content/cloud_devops/docker.md",
+    "job-prep-cli/job_prep_cli/content/cloud_devops/kubernetes.md",
+    "job-prep-cli/job_prep_cli/content/cloud_devops/ci_cd.md",
+    "job-prep-cli/job_prep_cli/content/aptitude_reasoning/quantitative.md",
+    "job-prep-cli/job_prep_cli/content/aptitude_reasoning/logical_reasoning.md",
+    "job-prep-cli/job_prep_cli/content/aptitude_reasoning/verbal_ability.md",
+    "job-prep-cli/job_prep_cli/content/core_cs/operating_system.md",
+    "job-prep-cli/job_prep_cli/content/core_cs/computer_networks.md",
+    "job-prep-cli/job_prep_cli/content/core_cs/dbms_internals.md",
+    "job-prep-cli/job_prep_cli/content/dsa/arrays.md",
+    "job-prep-notes.zip",
+    "job-prep-notes/README.md",
+    "job-prep-notes/version_control/git.md",
+    "job-prep-notes/version_control",
+    "job-prep-notes/aptitude_reasoning/quantitative.md",
+    "job-prep-notes/aptitude_reasoning/verbal_ability.md",
+    "job-prep-notes/aptitude_reasoning/logical_reasoning.md",
+    "job-prep-notes/aptitude_reasoning",
+    "job-prep-notes

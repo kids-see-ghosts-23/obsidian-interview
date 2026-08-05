@@ -1,0 +1,7 @@
+# Credentials - never commit API keys, even in a private repo
+.obsidian/plugins/copilot/data.json
+.obsidian/plugins/copilot/*conflict*.json
+.obsidian/plugins/share-note/data.json
+
+# Regenerable cache (extracted text from PDFs) - not source
+.obsidian/plugins/text-extractor/cache/
