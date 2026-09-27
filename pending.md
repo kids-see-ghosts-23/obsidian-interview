@@ -1,0 +1,9 @@
+-> longest palindromic string
+-> second highest salary
+-> next highest number for every index
+-> ml concepts
+-> RESUME!!!!!!!!!!!!!!!!
+-> SQL total
+-> HR ROUND
+-> Linked list revise
+-> py vs java vs cpp

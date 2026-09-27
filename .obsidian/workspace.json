@@ -1,14 +1,69 @@
 {
   "main": {
-    "id": "c4a6055913e5205c",
+    "id": "0607feb78f594891",
     "type": "split",
     "children": [
       {
-        "id": "a7099b2d1b15b95c",
+        "id": "816537c9b82c9c4f",
         "type": "tabs",
+        "dimension": 99.99999999999999,
         "children": [
           {
-            "id": "e1d72cd0ef776ec5",
+            "id": "f82b92a523a34d64",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "fast/02-dbms.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "02-dbms"
+            }
+          },
+          {
+            "id": "e05003a6347b1e7f",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "hsbc q bank.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "hsbc q bank"
+            }
+          },
+          {
+            "id": "c25cca41d2d3df92",
+            "type": "leaf",
+            "state": {
+              "type": "excalidraw",
+              "state": {
+                "file": "Excalidraw/Drawing 2026-09-24 20.21.00.excalidraw.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "Drawing 2026-09-24 20.21.00.excalidraw"
+            }
+          },
+          {
+            "id": "3e9f0fc1b8ac0c1c",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "pending.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "pending"
+            }
+          },
+          {
+            "id": "239596a8dba5a1f8",
             "type": "leaf",
             "state": {
               "type": "terminal-view",
@@ -17,37 +72,44 @@
                   {
                     "name": "Terminal 1",
                     "color": "",
-                    "cwd": "C:\\Users\\Karan\\Downloads\\15",
-                    "bufferSerial": "Microsoft Windows [Version 10.0.22631.6199]\r\n(c) Microsoft Corporation. All rights reserved.\r\n\r\nC:\\Users\\Karan\\Downloads\\15>freebuff\u001b[1B\u001b[36D\u001b[?1049h\u001b[H\u001b[38;2;255;255;255m                                                                                                                                                             \r\n  \u001b[38;2;241;245;249m• \u001b[1mThinking\u001b[38;2;255;255;255;22m                                                                                                                                                 \r\n    \u001b[38;2;172;179;191;3mThe main validation passed: - BROKEN LINKS: none - MISSING SECTIONS: none The template-side check crashed due to a typo in my script (`import Path\u001b[38;2;255;255;255;23m       \r\n    \u001b[38;2;172;179;191;3m as P` — that's not a module). The main checks already passed. Let me re-run just the template check with the fixed script.\u001b[38;2;255;255;255;23m                              \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249mNotes validation passed (0 broken links, all sections present). The template check had a typo in my script — re-running just that part.\u001b[38;2;255;255;255m                    \r\n                                                                                                                                                             \r\n  \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249m▸ basher\u001b[2m completed ✓\u001b[38;2;255;255;255;22m                                                                                                                                 \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191;3m61 templates checked TEMPLATE ISSUES: none\u001b[38;2;255;255;255;23m                                                                                                           \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n                                                                                                                                                             \r\n  \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249;1mStack Research\u001b[38;2;255;255;255;22m                                                                                                                                    \u001b[38;2;172;179;191mAd\u001b[38;2;255;255;255m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mFuel your deep research studies with Stack Research lab materials and analytical materials.\u001b[38;2;255;255;255m                                     \u001b[38;2;172;179;191;4mstack-research.com ↗\u001b[38;2;255;255;255;24m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m   \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249m• \u001b[1mThinking\u001b[38;2;255;255;255;22m                                                                                                                                                 \r\n    \u001b[38;2;172;179;191;3m...addressed: 1. Required sections — now Title Case per CONTENT_GUIDE, verified present in all. 2. Duplicate \"(revision)\" sections — renamed to \"More\u001b[38;2;255;255;255;23m    \r\n    \u001b[38;2;172;179;191;3m Mistakes to Avoid\". 3. Casing inconsistency — normalized. 4. Minor slug/emoji — cosmetic, no emoji present. The one remaining point from the \u001b[38;2;255;255;255;23m           \r\n    \u001b[38;2;172;179;191;3mreviewer: the 5 manually-modified notes (quantitative, verbal_ability, kubernetes, hr_behavioral, resume_guidelines). Since I regenerated from \u001b[38;2;255;255;255;23m          \r\n    \u001b[38;2;172;179;191;3mtemplates, any uncommitted manual edits to those notes from before this conversation are replaced by my expanded versions. I can't recover \u001b[38;2;255;255;255;23m              \r\n    \u001b[38;2;172;179;191;3muncommitted changes, and I should be transparent about this in the summary. Let me finalize the todos and give the final comprehensive summary.\u001b[38;2;255;255;255;23m          \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249mAll validations pass. Final todo update and summary:\u001b[38;2;255;255;255m                                                                                                       \r\n                                                                                                                                                             \r\n  \u001b[38;2;241;245;249m• \u001b[1mTODOs\u001b[38;2;255;255;255;22m                                                                                                                                                    \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand DSA (all 18 notes)\u001b[38;2;255;255;255;29m                                                                                                                             \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand System Design (all 6 notes)\u001b[38;2;255;255;255;29m                                                                                                                    \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand Core CS (all 3 notes)\u001b[38;2;255;255;255;29m                                                                                                                          \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand Databases/SQL (all 7 notes)\u001b[38;2;255;255;255;29m                                                                                                                    \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand OOP (all 6 notes)\u001b[38;2;255;255;255;29m                                                                                                                              \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand Web Dev (all 4 notes)\u001b[38;2;255;255;255;29m                                                                                                                          \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand Cloud/DevOps (all 4 notes)\u001b[38;2;255;255;255;29m                                                                                                                     \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand Projects (all 3 notes)\u001b[38;2;255;255;255;29m                                                                                                                         \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mExpand Resume/Interview (6) + Aptitude (3) + Git (1)\u001b[38;2;255;255;255;29m                                                                                                  \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mFinal regeneration of all notes + full link-integrity validation\u001b[38;2;255;255;255;29m                                                                                      \r\n    \u001b[38;2;34;197;94m✓  \u001b[38;2;172;179;191;9mReview changes and summarize for the user\u001b[38;2;255;255;255;29m                                                                                                             \r\n\u001b[48;2;51;65;85m \u001b[38;2;142;155;197mw\u001b[38;2;163;174;208mo\u001b[38;2;174;183;213mr\u001b[38;2;195;202;224mk\u001b[38;2;205;211;230;1mi\u001b[38;2;227;230;241mn\u001b[38;2;228;231;241mg\u001b[38;2;89;109;170;22;2m.\u001b[38;2;110;127;181m.\u001b[38;2;131;146;192m.\u001b[38;2;255;255;255;22m                                        \u001b[48;2;32;35;39m                                                                                           \u001b[38;2;163;174;208m6m 41s\u001b[38;2;255;255;255m   \u001b[38;2;163;174;208m■ Esc\u001b[38;2;255;255;255m \r\n\u001b[49m \u001b[38;2;172;179;191m╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mStreamline your complex document workflows and reduce paperwork with Signable's secure, easy-to-use digital signatures.\u001b[38;2;255;255;255m                            \u001b[38;2;172;179;191m  Ad\u001b[38;2;255;255;255m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m                                                                                                                                                         \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;0;0;0;48;2;172;179;191;1m Start Now \u001b[38;2;255;255;255;49;22m \u001b[38;2;172;179;191;4mtry.signable.co.uk\u001b[38;2;255;255;255;24m                                                                                                                          \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m \r\n\u001b[38;2;241;245;249m╭───────────────────────────────────────────────── ↑ push all of the code with commit message everything ↑ ─────────────────────────────────────────────────╮\r\n│\u001b[38;2;255;255;255m                                                                                                                                                           \u001b[38;2;241;245;249m│\r\n│\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191mEnter a coding task or / for commands\u001b[38;2;255;255;255m                                                                                                                    \u001b[38;2;241;245;249m│\r\n│\u001b[38;2;255;255;255m                                                                                                                                                           \u001b[38;2;241;245;249m│\r\n╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[10A\u001b[146D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
+                    "cwd": "C:\\Users\\karan\\Downloads\\kala",
+                    "bufferSerial": "Microsoft Windows [Version 10.0.26100.9168]\r\n(c) Microsoft Corporation. All rights reserved.\r\n\r\nC:\\Users\\karan\\Downloads\\kala>opencode\u001b[1B\u001b[38D\u001b[?1049h\u001b[H\u001b[38;2;255;255;255;48;2;30;30;30m   \u001b[38;2;238;238;238;1mReview microclimate.md fo\u001b[38;2;196;196;196mr\u001b[38;2;146;146;146m \u001b[38;2;97;97;97mq\u001b[38;2;47;47;47mu\u001b[38;2;128;128;128;48;2;10;10;10;22m + \u001b[38;2;255;255;255m                                                                                                                                                        \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m  \u001b[38;2;238;238;238;1mReview microclimate.md for questions\u001b[38;2;255;255;255;22m    \u001b[38;2;238;238;238;1mclimate.md for questions\u001b[38;2;255;255;255;22m    -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m     \u001b[38;2;151;104;44m+\u001b[38;2;255;255;255m \u001b[38;2;151;104;44mThought · 6.5s\u001b[38;2;255;255;255m                                                                                              \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m  \u001b[38;2;238;238;238;1mContext\u001b[38;2;255;255;255;22m                                                             -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m  \u001b[38;2;128;128;128m81,748 tokens\u001b[38;2;255;255;255m                           \u001b[38;2;128;128;128ms\u001b[38;2;255;255;255m                           -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;238;238;238m$ Write-Output \"=== existing .gitignore? ===\"; Test-Path .\\.gitignore; Write-Output \"\"; Write-Output \"=== .o\u001b[38;2;255;255;255;48;2;10;10;10m  \u001b[48;2;20;20;20m  \u001b[38;2;128;128;128m8% used\u001b[38;2;255;255;255m                                                             -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;238;238;238mbsidian/plugins breakdown ===\"; Get-ChildItem .\\.obsidian\\plugins -Force -ErrorAction SilentlyContinu…\u001b[38;2;255;255;255m      \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;128;128;128m(33 earlier lines)\u001b[38;2;255;255;255m                                                                                          \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;128;128;128mtext-progress-bar              \u001b[38;2;255;255;255m                                                                             \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;128;128;128munitade                        \u001b[38;2;255;255;255m                                                                             \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;128;128;128mwebpage-html-export            \u001b[38;2;255;255;255m                                                                             \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;128;128;128m=== real content size (excluding obsidian+backup) ===\u001b[38;2;255;255;255m                                                       \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m  \u001b[38;2;128;128;128m19.5 MB\u001b[38;2;255;255;255m                                                                                                     \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m  \u001b[38;2;10;10;10;48;2;20;20;20m┃\u001b[38;2;255;255;255m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mI've stopped before creating anything, because two things need your call first.\u001b[38;2;255;255;255m                               \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m     \u001b[38;2;157;124;216;1m1. You're not logged into GitHub\u001b[38;2;255;255;255;22m                                                                              \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mgh auth status → You are not logged into any GitHub hosts\u001b[38;2;255;255;255m                                                     \u001b[48;2;20;20;20m                                                                      -\u001b[1D\u001b[1X\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;127;216;143mgh\u001b[38;2;238;238;238m is installed (v2.100.0) but has no credentials, so I can't create the repo or push. \u001b[38;2;245;167;66;1mYou need to run this \u001b[38;2;255;255;255;22m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;245;167;66;1myourself\u001b[38;2;238;238;238;22m — it opens a browser for the device flow:\u001b[38;2;255;255;255m                                                            \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mgh auth login\u001b[38;2;255;255;255m                                                                                                 \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mPick: \u001b[38;2;245;167;66;1mGitHub.com → HTTPS → Login with a web browser\u001b[38;2;238;238;238;22m. I'll wait and continue after.\u001b[38;2;255;255;255m                            \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;157;124;216;1m2. You already have a repo for this\u001b[38;2;255;255;255;22m                                                                           \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mThe \u001b[38;2;127;216;143m.git-interview-backup\u001b[38;2;238;238;238m folder is a full git dir pointing at:\u001b[38;2;255;255;255m                                               \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mhttps://github.com/kids-see-ghosts-23/interview\u001b[38;2;255;255;255m                                                               \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mSo this vault was already version-controlled, and someone renamed \u001b[38;2;127;216;143m.git\u001b[38;2;238;238;238m → \u001b[38;2;127;216;143m.git-interview-backup\u001b[38;2;238;238;238m to freeze it.\u001b[38;2;255;255;255m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;238;238;238mThat's a real backup of your commit history.\u001b[38;2;255;255;255m                                                                  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m     \u001b[38;2;245;167;66;1mWhich do you want?\u001b[38;2;255;255;255;22m                                                                                            \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m                                                                                                 \u001b[38;2;128;128;128mJump to latest ↓\u001b[38;2;255;255;255m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m  \u001b[38;2;92;156;245m┃\u001b[38;2;255;255;255;48;2;30;30;30m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m  \u001b[38;2;92;156;245m┃\u001b[38;2;255;255;255;48;2;30;30;30m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m  \u001b[38;2;92;156;245m┃\u001b[38;2;255;255;255;48;2;30;30;30m                                                                                                              \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m  \u001b[38;2;92;156;245m┃\u001b[38;2;255;255;255;48;2;30;30;30m  \u001b[38;2;92;156;245mBuild\u001b[38;2;255;255;255m \u001b[38;2;128;128;128m·\u001b[38;2;255;255;255m \u001b[38;2;238;238;238mSpace Bunny Free\u001b[38;2;255;255;255m \u001b[38;2;128;128;128mOpenCode Zen\u001b[38;2;255;255;255m \u001b[38;2;128;128;128m·\u001b[38;2;255;255;255m \u001b[38;2;245;167;66;1mxhigh\u001b[38;2;255;255;255;22m                                                               \u001b[48;2;10;10;10m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m  \u001b[38;2;92;156;245m╹\u001b[38;2;30;30;30m▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀\u001b[38;2;255;255;255m  \u001b[48;2;20;20;20m                                                                      \r\n\u001b[48;2;10;10;10m  \u001b[38;2;128;128;128m~/Downloads/kala\u001b[38;2;255;255;255m                                                                    \u001b[38;2;128;128;128m81.7K (8%)\u001b[38;2;255;255;255m  \u001b[38;2;238;238;238mctrl+p \u001b[38;2;128;128;128mcommands\u001b[38;2;255;255;255m  \u001b[48;2;20;20;20m  \u001b[38;2;128;128;128m~/Downloads/kala\u001b[38;2;255;255;255m                        \u001b[38;2;128;128;128mkala\u001b[38;2;255;255;255m                        \r\n\u001b[48;2;10;10;10m                                                                                                                   \u001b[48;2;20;20;20m                                          \u001b[5A\u001b[152D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
+                  },
+                  {
+                    "name": "Terminal 3",
+                    "color": "",
+                    "cwd": "C:\\Users\\karan\\Downloads\\kala",
+                    "bufferSerial": "Microsoft Windows [Version 10.0.26100.9168]\r\n(c) Microsoft Corporation. All rights reserved.\r\n\r\nC:\\Users\\karan\\Downloads\\kala>freebuff\r\nUpdate available: 0.0.180 → 0.0.204\r\nDownload complete! Starting Freebuff...\u001b[1B\u001b[39D\u001b[?1049h\u001b[H\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191m?? .obsidian/plugins/lean-terminal/node_modules/.bin/\u001b[38;2;255;255;255m                                                                                                       \r\n  \u001b[38;2;172;179;191m?? .obsidian/plugins/lean-terminal/node_modules/.package-lock.json\u001b[38;2;255;255;255m                                                                                          \r\n  \u001b[38;2;163;174;208;4mShow 29 more lines\u001b[38;2;255;255;255;24m                                                                                                                                          \r\n  \u001b[38;2;34;197;94m$ \u001b[38;2;241;245;249;1mfind . -path ./.git -prune -o -type f \\( -name \"*.env\" -o -name \".env*\" -o -name \"*token*\" -o -name \"*secret*\" -o -name \"*credential*\" \\) -print 2>/\u001b[38;2;255;255;255;22m      \r\n  \u001b[38;2;241;245;249;1mdev/null | head\u001b[38;2;255;255;255;22m                                                                                                                                             \r\n  \u001b[38;2;172;179;191mcommand: find . -path ./.git -prune -o -type f \\( -name \"*.env\" -o -name \".env*\" -o -name \"*token*\" -o -name \"*secret*\" -o -name \"*credential*\" \\) -\u001b[38;2;255;255;255m        \r\n  \u001b[38;2;172;179;191mprint 2>/dev/null | head\u001b[38;2;255;255;255m                                                                                                                                    \r\n  \u001b[38;2;172;179;191mstdout: \u001b[38;2;255;255;255m                                                                                                                                                    \r\n  \u001b[38;2;172;179;191mexitCode: 0\u001b[38;2;255;255;255m                                                                                                                                                 \r\n                                                                                                                                                              \r\n  \u001b[38;2;241;245;249m• \u001b[1mThinking\u001b[38;2;255;255;255;22m                                                                                                                                                  \r\n    \u001b[38;2;172;179;191;3m...Also, `git config --get user.name` repo-local returned nothing (the earlier `git config --global` failed; repo config has no user). Use -c. One \u001b[38;2;255;255;255;23m       \r\n    \u001b[38;2;172;179;191;3mmore consideration: `git add -A` on 246 paths incl. binary images — fine. Also: should I ask before pushing since push = publishing to GitHub? User\u001b[38;2;255;255;255;23m       \r\n    \u001b[38;2;172;179;191;3m explicitly said \"push this into the interview\" repo. That's explicit permission. Go. Steps batch: A) Quick secret grep + restore .gitignore \u001b[38;2;255;255;255;23m             \r\n    \u001b[38;2;172;179;191;3m(write_file) — parallel. B) git add -A && git -c ... commit C) git push with GIT_TERMINAL_PROMPT=0 Let me write the .gitignore: old content + \u001b[38;2;255;255;255;23m            \r\n    \u001b[38;2;172;179;191;3mlean-terminal node_modules line.\u001b[38;2;255;255;255;23m                                                                                                                          \r\n                                                                                                                                                              \r\n  \u001b[38;2;241;245;249mEverything checks out: no \u001b[38;2;255;133;52;48;2;55;65;81;1m .env \u001b[38;2;241;245;249;49;22m/token files found, no files over 90 MB, and the old repo already had a \u001b[38;2;255;133;52;48;2;55;65;81;1m .gitignore \u001b[38;2;241;245;249;49;22m protecting plugin credential files (\u001b[38;2;255;255;255m   \r\n  \u001b[38;2;255;133;52;48;2;55;65;81;1m copilot/data.json \u001b[38;2;241;245;249;49;22m, \u001b[38;2;255;133;52;48;2;55;65;81;1m share-note/data.json \u001b[38;2;241;245;249;49;22m) — I'll restore that since it was deleted. Quick sanity check on the new code files, then commit:\u001b[38;2;255;255;255m               \r\n                                                                                                                                                              \r\n  \u001b[38;2;34;197;94m$ \u001b[38;2;241;245;249;1mgrep -inE \"api[_-]?key|bearer |authorization|password|sk-[a-zA-Z0-9]\" scraper.mjs final_urls.txt hpe.md inter.md pending.md \"project prob.md\" short.md \u001b[38;2;255;255;255;22m   \r\n  \u001b[38;2;241;245;249;1m2>/dev/null | head -5; echo \"grep-done\"\u001b[38;2;172;179;191;22;2m (20s timeout)\u001b[38;2;255;255;255;22m                                                                                                       \r\n  \u001b[38;2;172;179;191mhpe.md:1928:Hashing is one-way integrity/password verification when used with a suitable password hash and salt. Encryption is reversible with a key. \u001b[38;2;255;255;255m      \r\n  \u001b[38;2;172;179;191mPasswords should use slow, salted password-hashing schemes such as Argon2, scrypt, bcrypt, or PBKDF2 rather than plain fast hashes.\u001b[38;2;255;255;255m                         \r\n  \u001b[38;2;172;179;191mhpe.md:2346:> “The API creates a document record and returns an upload target, often object storage. Metadata stays in a relational database. After \u001b[38;2;255;255;255m        \r\n  \u001b[38;2;172;179;191mupload, \u001b[38;2;255;255;255m                                                                                                                                                    \r\n  \u001b[38;2;172;179;191ma worker scans the file, generates a preview, and updates status. I would use authorization for every document, idempotent upload creation, retries, and \u001b[38;2;255;255;255m   \r\n  \u001b[38;2;172;179;191ma \u001b[38;2;255;255;255m                                                                                                                                                          \r\n  \u001b[38;2;172;179;191mclear status model.”\u001b[38;2;255;255;255m                                                                                                                                        \r\n  \u001b[38;2;163;174;208;4mShow 7 more lines\u001b[38;2;255;255;255;24m                                                                                                                                           \r\n  \u001b[38;2;241;245;249m• \u001b[1mCreate\u001b[22m .gitignore\u001b[38;2;255;255;255m                                                                                                                                         \r\n                                                                                                                                                              \r\n  \u001b[38;2;241;245;249m• \u001b[1mThinking\u001b[38;2;255;255;255;22m                                                                                                                                                  \r\n    \u001b[38;2;172;179;191;3mThe grep matches are all interview-prep study notes text (about password hashing, authorization, etc.) — not actual secrets. Safe. Now stage \u001b[38;2;255;255;255;23m             \r\n    \u001b[38;2;172;179;191;3meverything and commit. Also check git identity — earlier `git config --global user.name` failed (exit 1). But the backup repo has logs with \"karan \u001b[38;2;255;255;255;23m       \r\n    \u001b[38;2;172;179;191;3m<saikarantanikonda@gmail.com>\". Maybe repo-local config exists in .git/config? The backup config I read had no [user] section. So no user identity \u001b[38;2;255;255;255;23m       \r\n    \u001b[38;2;172;179;191;3mconfigured anywhere?! But the backup logs show commits by \"karan <saikarantanikonda@gmail.com>\". Git commit would fail without identity... unless \u001b[38;2;255;255;255;23m        \r\n    \u001b[38;2;172;179;191;3mGCM or something. Let me check git config user.name after restore\u001b[38;2;255;255;255;23m                                                                                         \r\n\u001b[48;2;51;65;85m \u001b[38;2;163;174;208mw\u001b[38;2;174;183;213mo\u001b[38;2;195;202;224mr\u001b[38;2;205;211;230;1mk\u001b[38;2;227;230;241mi\u001b[38;2;228;231;241mn\u001b[38;2;89;109;170;22;2mg\u001b[38;2;110;127;181m.\u001b[38;2;131;146;192m.\u001b[38;2;142;155;197;22m.\u001b[38;2;255;255;255m                                                                                                                                 \u001b[48;2;32;35;39m   \u001b[38;2;163;174;208m5m 22s\u001b[38;2;255;255;255m  \u001b[38;2;163;174;208m■ Esc\u001b[38;2;255;255;255m  \r\n\u001b[49m \u001b[38;2;172;179;191m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;241;245;249;1mAccelerate Development with Serverless Postgres\u001b[38;2;255;255;255;22m                                                                                                     \u001b[38;2;172;179;191m  Ad\u001b[38;2;255;255;255m \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;172;179;191mScale your development with Neon's serverless Postgres and instant database branching.\u001b[38;2;255;255;255m                                                                   \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \u001b[38;2;16;19;26;48;2;172;179;191;1m Start Building \u001b[38;2;255;255;255;49;22m \u001b[38;2;172;179;191;4mneon.com\u001b[38;2;255;255;255;24m                                                                                                                                \u001b[38;2;172;179;191m│\u001b[38;2;255;255;255m \r\n \u001b[38;2;172;179;191m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[38;2;255;255;255m \r\n\u001b[38;2;241;245;249m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\r\n│\u001b[38;2;255;255;255m                                                                                                                                                            \u001b[38;2;241;245;249m│\r\n│\u001b[38;2;255;255;255m  \u001b[38;2;172;179;191mEnter a coding task or / for commands\u001b[38;2;255;255;255m                                                                                                                     \u001b[38;2;241;245;249m│\r\n│\u001b[38;2;255;255;255m                                                                                                                                                            \u001b[38;2;241;245;249m│\r\n╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[10A\u001b[10D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
                   }
                 ],
-                "activeIndex": 0
+                "activeIndex": 1
               },
               "icon": "zap",
               "title": "Terminal"
             }
           }
-        ]
+        ],
+        "currentTab": 4
       }
     ],
     "direction": "vertical"
   },
   "left": {
-    "id": "75bb172abcb9c581",
+    "id": "c8158880cad2f652",
     "type": "split",
     "children": [
       {
-        "id": "e6b07e4d8a560b1c",
+        "id": "51d0fc7da9c21bf2",
         "type": "tabs",
         "children": [
           {
-            "id": "0df5af5039b19590",
+            "id": "02eff99f5ec236ad",
             "type": "leaf",
             "state": {
               "type": "file-explorer",
               "state": {
-                "sortOrder": "byCreatedTime",
-                "autoReveal": true,
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
@@ -56,7 +118,7 @@
             }
           },
           {
-            "id": "459fadae61ec4b6a",
+            "id": "22d63e53b3bf8b92",
             "type": "leaf",
             "state": {
               "type": "search",
@@ -66,40 +128,23 @@
                 "explainSearch": false,
                 "collapseAll": false,
                 "extraContext": false,
-                "sortOrder": "alphabeticalReverse"
+                "sortOrder": "alphabetical"
               },
               "icon": "lucide-search",
               "title": "Search"
             }
           },
           {
-            "id": "b80a860e34f21092",
+            "id": "28de800b7963785c",
             "type": "leaf",
             "state": {
               "type": "bookmarks",
-              "state": {},
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
               "icon": "lucide-bookmark",
               "title": "Bookmarks"
-            }
-          },
-          {
-            "id": "e23b951cd0ba2c44",
-            "type": "leaf",
-            "state": {
-              "type": "surfing-tab-tree",
-              "state": {},
-              "icon": "lucide-ghost",
-              "title": "surfing-tab-tree"
-            }
-          },
-          {
-            "id": "d4549d70110b01d0",
-            "type": "leaf",
-            "state": {
-              "type": "surfing-tab-tree",
-              "state": {},
-              "icon": "chrome",
-              "title": "Surfing Tab Tree"
             }
           }
         ]
@@ -109,20 +154,20 @@
     "width": 200
   },
   "right": {
-    "id": "a5d625c103f0f075",
+    "id": "da3d1368037f4a66",
     "type": "split",
     "children": [
       {
-        "id": "845f6b5fbd165000",
+        "id": "0981a1bef7518118",
         "type": "tabs",
         "children": [
           {
-            "id": "6f2f13d1368dc66e",
+            "id": "eccd14a08c252115",
             "type": "leaf",
             "state": {
               "type": "backlink",
               "state": {
-                "collapseAll": true,
+                "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
                 "showSearch": false,
@@ -135,21 +180,20 @@
             }
           },
           {
-            "id": "9e8bfeab7f801378",
+            "id": "be9e54fb60e76900",
             "type": "leaf",
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "CC/SEE.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
               "icon": "links-going-out",
-              "title": "Outgoing links from SEE"
+              "title": "Outgoing links"
             }
           },
           {
-            "id": "e74aa7e662b2f14a",
+            "id": "efa5e8e8c47b233f",
             "type": "leaf",
             "state": {
               "type": "tag",
@@ -164,29 +208,43 @@
             }
           },
           {
-            "id": "9c50cca92648a38c",
+            "id": "ad0208ee9fab0859",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-ghost",
+              "title": "all-properties"
+            }
+          },
+          {
+            "id": "62beab276d1f7056",
             "type": "leaf",
             "state": {
               "type": "outline",
               "state": {
-                "file": "Finance/freebuff/see.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of see"
+              "title": "Outline"
             }
           }
         ]
       }
     ],
     "direction": "horizontal",
-    "width": 200,
+    "width": 300,
     "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
+      "publish:Publish changes...": false,
       "switcher:Open quick switcher": false,
       "graph:Open graph view": false,
       "canvas:Create new canvas": false,
@@ -194,62 +252,54 @@
       "templates:Insert template": false,
       "command-palette:Open command palette": false,
       "bases:Create new base": false,
-      "publish:Publish changes...": false,
       "new-3d-graph:Open 3d graph": false,
       "obsidian-extract-pdf-highlights:PDF Highlights": false,
       "obsidian-excalidraw-plugin:New drawing": false,
-      "surfing:surfing-bookmark-manager": false,
       "obsidian-media-db-plugin:Add new Media DB entry": false,
-      "lean-terminal:Open terminal": false
+      "lean-terminal:Open terminal": false,
+      "obsidian-statusbar-pomo:Start pomodoro": false
     }
   },
-  "active": "e1d72cd0ef776ec5",
+  "active": "239596a8dba5a1f8",
   "lastOpenFiles": [
-    "job-prep-notes/dsa/math_number_theory.md",
-    "job-prep-notes/core_cs/computer_networks.md",
-    "job-prep-notes/dsa/arrays.md",
-    "job-prep-notes/core_cs/dbms_internals.md",
-    "job-prep-notes/core_cs/operating_system.md",
-    "job-prep-notes/dsa/stack_based_problems.md",
-    "job-prep-notes/dsa/bit_manipulation.md",
-    "job-prep-notes/cloud_devops/basics.md",
-    "job-prep-cli/job_prep_cli/content/aptitude_reasoning/verbal_ability.md",
-    "job-prep-cli/job_prep_cli/content/dsa/arrays.md",
-    "job-prep-cli/job_prep_cli/content/cloud_devops/kubernetes.md",
-    "job-prep-notes/cloud_devops/kubernetes.md",
-    "job-prep-notes/resume_interview/hr_behavioral.md",
-    "job-prep-notes/resume_interview/resume_guidelines.md",
-    "job-prep-notes/aptitude_reasoning/quantitative.md",
-    "job-prep-notes/aptitude_reasoning/verbal_ability.md",
-    "job-prep-cli/requirements.txt",
-    "job-prep-cli/README.md",
-    "job-prep-cli/CONTENT_GUIDE.md",
-    "job-prep-cli/job_prep_cli.egg-info/dependency_links.txt",
-    "job-prep-cli/job_prep_cli.egg-info/entry_points.txt",
-    "job-prep-cli/job_prep_cli.egg-info/requires.txt",
-    "job-prep-cli/job_prep_cli.egg-info/top_level.txt",
-    "job-prep-cli/job_prep_cli.egg-info/SOURCES.txt",
-    "job-prep-cli/job_prep_cli/content/web_development/frameworks_libraries.md",
-    "job-prep-cli/job_prep_cli/content/resume_interview/resume_guidelines.md",
-    "job-prep-cli/job_prep_cli/content/resume_interview/portfolio_tips.md",
-    "job-prep-cli/job_prep_cli/content/resume_interview/hr_behavioral.md",
-    "job-prep-cli/job_prep_cli/content/resume_interview/puzzles_brainteasers.md",
-    "job-prep-cli/job_prep_cli/content/resume_interview/company_wise_insights.md",
-    "job-prep-cli/job_prep_cli/content/resume_interview/negotiation_tips.md",
-    "job-prep-cli/job_prep_cli/content/projects/project_ideas.md",
-    "job-prep-notes.zip",
-    "job-prep-notes/version_control",
-    "job-prep-notes/aptitude_reasoning",
-    "job-prep-notes/resume_interview",
-    "che.jpeg",
-    "{ABD1C2C0-BB5E-4AD4-BD8E-3E78D1F5CDD9}.png",
-    "{04940572-647D-4EE1-B141-0133FEAFE3CE}.png",
-    "{BDC581ED-6EE1-4F1D-B9C9-4BCBE5832B20}.png",
-    "{80FFEF0F-DB99-4896-A156-74489D940214}.png",
-    "{DB7A9D3E-43FE-4017-9C1C-EDDA775D94D1}.png",
-    "{910453E9-7E8B-4520-803A-0DDF67CD4BF9}.png",
-    "Pasted Image 20260729051235_341.png",
-    "Pasted Image 20260729050049_047.png",
-    "{651E413B-E70B-4B87-A0A7-D17D16E6A1FE}.png"
+    "fast/02-dbms.md",
+    "fast/01-oops-and-languages.md",
+    "pending.md",
+    "hsbc q bank.md",
+    "Excalidraw/Drawing 2026-09-24 20.21.00.excalidraw.md",
+    "Projects/SMTG.md",
+    "Untitled.md",
+    "Projects/MICROCLIMATE.md",
+    "Projects/CLUBVERSE.md",
+    "Projects/TERRAIN.md",
+    "Projects/ALL-PROJECTS-CHEATSHEET.md",
+    "hegde/osM.md",
+    "Pasted Image 20260924221811_169.png",
+    "Pasted Image 20260924221343_020.png",
+    "Pasted Image 20260924205002_707.png",
+    "hegde/dbmsM.md",
+    "hsbc exp.md",
+    "hegde/dbmsM.pdf",
+    "Excalidraw/Drawing 2026-09-23 23.05.34.excalidraw.md",
+    "hsbc-old.md",
+    "project prob.md",
+    "Excalidraw",
+    "hpe.md",
+    "hegde/cnM.pdf",
+    "HPE-SWE-INTERVIEW-PREP.md",
+    "hegde/osM.pdf",
+    "hegde/oopsM.pdf",
+    "hegde",
+    "short.md",
+    "inter.md",
+    "Projects/SMTG SHORT.md",
+    "Projects",
+    "pdfs(short)/Computer Networks.pdf",
+    "pdfs(short)/DBMS_Notes.pdf",
+    "hello/03-low-level-design/01-in-a-hurry/delivery.md",
+    "pdfs(short)/README.md",
+    "sap.md",
+    "hello/03-low-level-design/index.md",
+    "technical/09-ranking-full-code.sql"
   ]
 }

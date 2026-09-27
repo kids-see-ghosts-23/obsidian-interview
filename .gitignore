@@ -5,3 +5,9 @@
 
 # Regenerable cache (extracted text from PDFs) - not source
 .obsidian/plugins/text-extractor/cache/
+
+# Plugin dependencies (binaries, build artifacts)
+.obsidian/plugins/lean-terminal/node_modules/
+
+# Disabled inner repo (keep PDFs as normal files)
+pdfs(short)/.git-disabled/

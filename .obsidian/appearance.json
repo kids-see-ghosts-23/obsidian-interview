@@ -1,12 +1,12 @@
 {
-  "cssTheme": "Ember Graphite",
+  "cssTheme": "Everforest Clarity",
   "theme": "obsidian",
-  "interfaceFontFamily": "Apercu Mono Pro,Source Code Pro",
-  "textFontFamily": "Apercu Mono Pro,Source Code Pro",
-  "monospaceFontFamily": "Apercu Mono Pro,Source Code Pro",
+  "interfaceFontFamily": "JetBrains Mono",
+  "textFontFamily": "JetBrains Mono",
+  "monospaceFontFamily": "JetBrains Mono",
   "baseFontSizeAction": true,
   "accentColor": "#ffffff",
-  "baseFontSize": 13,
+  "baseFontSize": 15,
   "showRibbon": true,
   "showViewHeader": true
 }
