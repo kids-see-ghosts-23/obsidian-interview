@@ -2,8 +2,12 @@
 -> second highest salary
 -> next highest number for every index
 -> ml concepts
--> RESUME!!!!!!!!!!!!!!!!
--> SQL total
--> HR ROUND
+
+-> HR ROUND qs based on hsbc
 -> Linked list revise
 -> py vs java vs cpp
+-> linked list code
+-> insertion sort
+-> string questions
+-> CN quick revision
+-> binary search

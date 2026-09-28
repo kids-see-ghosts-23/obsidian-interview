@@ -1278,6 +1278,20 @@ INNER JOIN Person p2
 WHERE p1.email = p2.email AND p1.id > p2.id;
 ```
 
+
+The `DENSE_RANK()` window function is the most robust method. It correctly handles ties (duplicate salaries) by assigning the same rank to identical values without skipping numbers. 
+
+```sql
+SELECT salary 
+FROM (
+    SELECT salary, 
+           DENSE_RANK() OVER (ORDER BY salary DESC) AS salary_rank
+    FROM employees
+) ranked_salaries
+WHERE salary_rank = N; -- Replace N with your number (e.g., 3 for 3rd highest)
+```
+
+
 ---
 
 *This covers ~95% of DBMS questions asked in interviews. Practice writing queries by hand — interviewers often ask you to write SQL on a whiteboard or paper.*
