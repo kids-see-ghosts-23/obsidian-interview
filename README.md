@@ -13,13 +13,14 @@ A personal knowledge base for software engineering interview preparation, mainta
 | `interviews/` | Interview experiences, HR preparation, and resume material. |
 | `fast/` | Condensed quick-revision notes for OOP, DBMS, operating systems, computer networks, and system design. |
 | `hegde/` | Rapid-revision notes for DBMS and operating systems. |
+| `hsbc/` | HSBC-specific preparation: interview experiences, master question bank, and coding problems. |
 | `pdfs(short)/` | Reference PDFs for core subjects (Computer Networks, DBMS, OOP, Operating Systems). |
 | `Excalidraw/` | Diagrams and sketches. |
 | `.obsidian/` | Obsidian workspace configuration, plugins, and themes. |
 
 ### Root-Level Notes
 
-- `hpe.md`, `hsbc q bank.md`, `hsbc exp.md`, `hsbc-old.md` — company-specific question banks and interview experiences.
+- `hpe.md` — company-specific question bank.
 - `inter.md`, `short.md`, `pending.md`, `project prob.md` — general interview preparation and pending topics.
 - `final_urls.txt`, `scraper.mjs` — URL list and scraper utility used to generate the `hello/` course notes from publicly available pages.
 

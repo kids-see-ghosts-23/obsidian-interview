@@ -1,6 +1,6 @@
 # HSBC Trainee Software Engineer — Master Question Bank
 > **Interview: 29 Sept.** Built by scraping real HSBC TSE/SDE interview experiences (GeeksforGeeks ×6, LeetCode discussions, Glassdoor/Reddit corroboration) + same-difficulty filler questions where data was thin — **fillers are marked ≈** so you always know what's verified vs predicted.
-> **Companion files (don't skip):** `hsbc.md` (7 real OA coding problems, already solved) • `inter.md` (10 deep Q&As + RAG/LLM round-2 notes) • `interviews/hr.md` (STAR stories) • `short.md` (CN/DBMS/OS/OOP short notes).
+> **Companion files (don't skip):** `hsbc-old.md` (7 real OA coding problems, already solved) • `../inter.md` (10 deep Q&As + RAG/LLM round-2 notes) • `../interviews/hr.md` (STAR stories) • `../short.md` (CN/DBMS/OS/OOP short notes).
 > Solutions are in **Python** for readability — be ready to say your preferred language and write it in that.
 
 ---
@@ -633,7 +633,7 @@ Say: naive recursion is O(2ⁿ) because subproblems repeat; memoization → O(n)
 > Java questions dominated 3 of 6 scraped experiences even when the candidate coded in Python. Learn the Java-specific answers below even if you say Python.
 
 **Q: What are the four pillars of OOP?** *(asked 2023)*
-Encapsulation (data + methods bundled, internals hidden — private fields, public methods), Abstraction (expose *what*, hide *how* — abstract classes/interfaces), Inheritance (child reuses/extends parent), Polymorphism (one interface, many behaviors — overloading/overriding). → Full worked `BankAccount` example: `inter.md` §10.
+Encapsulation (data + methods bundled, internals hidden — private fields, public methods), Abstraction (expose *what*, hide *how* — abstract classes/interfaces), Inheritance (child reuses/extends parent), Polymorphism (one interface, many behaviors — overloading/overriding). → Full worked `BankAccount` example: `../inter.md` §10.
 
 **Q: Inheritance and its types?** Single (A→B), Multilevel (A→B→C), Hierarchical (one parent, many children), Multiple (many parents — C++ yes, Java only via interfaces), Hybrid. Java avoids multiple *class* inheritance because of the **diamond problem** (two parents define the same method — whose do you inherit?).
 
@@ -682,7 +682,7 @@ Java's standard API for databases. 5 steps: 1) load driver (`Class.forName`), 2)
 ---
 
 # PART 4 — DBMS / SQL (real MCQ topics + interview follow-ups)
-> MCQs test "SQL query output", normalization, keys. Interviews add live SQL. Full normalization deep-dive: `inter.md` §1; short tables: `short.md`.
+> MCQs test "SQL query output", normalization, keys. Interviews add live SQL. Full normalization deep-dive: `../inter.md` §1; short tables: `../short.md`.
 
 **Q: DELETE vs TRUNCATE vs DROP?** DELETE = DML, row-by-row, WHERE allowed, rollback-able, triggers fire. TRUNCATE = DDL, removes all rows fast (deallocates pages), no WHERE, typically non-rollback-able. DROP = DDL, removes the table itself (schema + data).
 
@@ -692,7 +692,7 @@ Java's standard API for databases. 5 steps: 1) load driver (`Class.forName`), 2)
 
 **Q: Join types?** INNER (matches only), LEFT (all left + matches), RIGHT, FULL (both + NULLs), CROSS (cartesian), SELF (join table to itself — e.g., employee→manager).
 
-**Q: Types of keys?** Super ⊃ Candidate ⊃ Primary/Alternate; Foreign (references PK elsewhere); Composite (multi-column PK). Definitions: `short.md` §2.
+**Q: Types of keys?** Super ⊃ Candidate ⊃ Primary/Alternate; Foreign (references PK elsewhere); Composite (multi-column PK). Definitions: `../short.md` §2.
 
 **Q: ACID?** Atomicity (all-or-nothing), Consistency (valid state → valid state), Isolation (concurrent = serial-equivalent), Durability (committed survives crash). Write one sentence each cold.
 
@@ -738,7 +738,7 @@ GROUP BY email HAVING c > 1;
 
 **Q: IP address vs MAC address?** IP = logical, layer-3, changes with network; MAC = physical, layer-2, burned into NIC. ARP resolves IP→MAC.
 
-**Q: Ports (spot-test):** HTTP 80, HTTPS 443, SMTP 25, DNS 53, DHCP 67, FTP 21. Full table: `short.md`.
+**Q: Ports (spot-test):** HTTP 80, HTTPS 443, SMTP 25, DNS 53, DHCP 67, FTP 21. Full table: `../short.md`.
 
 **Q: Hub vs Switch vs Router?** Hub = layer 1, broadcasts everything. Switch = layer 2, forwards by MAC. Router = layer 3, routes between networks by IP.
 
@@ -767,7 +767,7 @@ Expect, against your 4 projects (deep files: `Projects/*.md`, `SMTG.md`):
 ---
 
 # PART 9 — HR & VALUES (real scraped questions + model answers)
-> Long STAR stories: `interviews/hr.md`. Company/values: `inter.md` §3. Here: the exact questions that showed up + short scripts.
+> Long STAR stories: `../interviews/hr.md`. Company/values: `../inter.md` §3. Here: the exact questions that showed up + short scripts.
 
 **Q: Why HSBC?** → *"Scale + stability + learning: technology that 40M+ customers rely on, a values-led culture (We get it done / We value difference / We take responsibility / We succeed together), and heavy investment in digital transformation — I get to build real systems and grow in a structured environment."*
 
@@ -818,12 +818,12 @@ Expect, against your 4 projects (deep files: `Projects/*.md`, `SMTG.md`):
 ---
 
 # PART 11 — PLAN FOR THE DAYS YOU HAVE
-1. **Redo every Part 1 problem cold** (no peeking) — especially Rotting Oranges (asked twice!), reverse LL, sort 012, longest unique substring, spiral matrix. Redo the 7 in `hsbc.md` too.
+1. **Redo every Part 1 problem cold** (no peeking) — especially Rotting Oranges (asked twice!), reverse LL, sort 012, longest unique substring, spiral matrix. Redo the 7 in `hsbc-old.md` too.
 2. **One language, decided.** Whatever you say, write linked lists + BFS + sliding window in it.
-3. **Re-read `inter.md` §10 (OOP worked example) and the OOP section above** — OOP questions appeared in 5 of 6 experiences.
+3. **Re-read `../inter.md` §10 (OOP worked example) and the OOP section above** — OOP questions appeared in 5 of 6 experiences.
 4. **Projects:** re-read the one-page cards at the bottom of each `Projects/*.md`. Pick your lead project (SMTG) and rehearse the 2-minute version out loud.
 5. **SQL:** write second-highest salary and find-duplicates from memory.
-6. **HR:** fill the `[FILL]`s in `interviews/hr.md`; rehearse Why-HSBC and deadline-vs-quality out loud.
+6. **HR:** fill the `[FILL]`s in `../interviews/hr.md`; rehearse Why-HSBC and deadline-vs-quality out loud.
 7. **Values round:** consistent, collaborative, escalates-properly persona — it eliminates people.
 8. **Questions to ask them:** "What does the training path for TSEs look like?" • "What stack does this team run in production?" • "How do teams here handle code review and testing culture?"
 
