@@ -1,2 +1,3 @@
 - rag understanding
+- linked lists and all the dsa qs in the gfg
 - 
