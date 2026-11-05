@@ -10,5 +10,8 @@
   "lean-terminal",
   "clean-ai-paste",
   "text-progress-bar",
-  "obsidian-statusbar-pomo"
+  "obsidian-statusbar-pomo",
+  "github-sync",
+  "obsidian-git",
+  "git-obsi-sync"
 ]

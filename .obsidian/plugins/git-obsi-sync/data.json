@@ -1,0 +1,14 @@
+{
+  "githubToken": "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",
+  "githubUsername": "kids-see-ghosts-23",
+  "repoName": "obsidian-interview",
+  "autoSync": true,
+  "syncIntervalMs": 3000,
+  "excludePatterns": [
+    ".obsidian/workspace",
+    ".obsidian/workspace.json",
+    ".obsidian/plugins/*/data.json"
+  ],
+  "lastSyncTime": 1793890486486,
+  "commitMessageTemplate": "sync: {{datetime}}"
+}

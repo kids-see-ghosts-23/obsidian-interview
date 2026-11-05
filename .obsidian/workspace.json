@@ -4,124 +4,73 @@
     "type": "split",
     "children": [
       {
-        "id": "0ae6388b655545b8",
-        "type": "split",
+        "id": "5bfb5d1b670592b3",
+        "type": "tabs",
         "children": [
           {
-            "id": "5d4e88e316dedde7",
-            "type": "tabs",
-            "children": [
-              {
-                "id": "cb7a80f37751fce9",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "fast/03-operating-systems.md",
-                    "mode": "source",
-                    "source": false
-                  },
-                  "icon": "lucide-file",
-                  "title": "03-operating-systems"
-                }
+            "id": "fab791ee32a0005e",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Projects/ALL-PROJECTS-CHEATSHEET.md",
+                "mode": "source",
+                "source": false
               },
-              {
-                "id": "96ce590e931ff5a3",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "hpe-networking-prep.md",
-                    "mode": "source",
-                    "source": false
-                  },
-                  "icon": "lucide-file",
-                  "title": "hpe-networking-prep"
-                }
-              },
-              {
-                "id": "d5bf1b8bfeadf7cb",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "fast/03-operating-systems.md",
-                    "mode": "source",
-                    "source": false
-                  },
-                  "icon": "lucide-file",
-                  "title": "03-operating-systems"
-                }
-              },
-              {
-                "id": "4353eb371688d254",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "hpe.md",
-                    "mode": "source",
-                    "source": false
-                  },
-                  "icon": "lucide-file",
-                  "title": "hpe"
-                }
-              },
-              {
-                "id": "1f7346cd553ac36a",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "pending.md",
-                    "mode": "source",
-                    "source": false
-                  },
-                  "icon": "lucide-file",
-                  "title": "pending"
-                }
-              },
-              {
-                "id": "7352b9e34480e1eb",
-                "type": "leaf",
-                "state": {
-                  "type": "empty",
-                  "state": {},
-                  "icon": "lucide-file",
-                  "title": "New tab"
-                }
-              }
-            ],
-            "currentTab": 5
+              "icon": "lucide-file",
+              "title": "ALL-PROJECTS-CHEATSHEET"
+            }
           },
           {
-            "id": "51a9d409ba1c6e94",
-            "type": "tabs",
-            "children": [
-              {
-                "id": "8001a0099deaf3d2",
-                "type": "leaf",
-                "state": {
-                  "type": "terminal-view",
-                  "state": {
-                    "tabs": [
-                      {
-                        "name": "Terminal 1",
-                        "color": "",
-                        "cwd": "C:\\Users\\karan\\Downloads\\kala",
-                        "bufferSerial": "Microsoft Windows [Version 10.0.26100.9168]\r\n(c) Microsoft Corporation. All rights reserved.\r\n\r\nC:\\Users\\karan\\Downloads\\kala>git push -m \"pending added for hpe\"\r\nerror: unknown switch `m'\r\nusage: git push [<options>] [<repository> [<refspec>...]]\r\n\r\n    -v, --[no-]verbose    be more verbose\r\n    -q, --[no-]quiet      be more quiet\r\n    --[no-]repo <repository>\r\n                          repository\r\n    --[no-]all            push all branches\r\n    --[no-]branches       alias of --all\r\n    --[no-]mirror         mirror all refs\r\n    -d, --[no-]delete     delete refs\r\n    --[no-]tags           push tags (can't be used with --all or --branches or --mirror)\r\n    -n, --[no-]dry-run    dry run\r\n    --[no-]porcelain      machine-readable output\r\n    -f, --[no-]force      force updates\r\n    --[no-]force-with-lease[=<refname>:<expect>]\r\n                          require old value of ref to be at this value\r\n    --[no-]force-if-includes\r\n                          require remote updates to be integrated locally\r\n    --[no-]recurse-submodules (check|on-demand|no)\r\n                          control recursive pushing of submodules\r\n    --[no-]thin           use thin pack\r\n    --[no-]receive-pack <receive-pack>\r\n                          receive pack program\r\n    --[no-]exec <receive-pack>\r\n                          receive pack program\r\n    -u, --[no-]set-upstream\r\n                          set upstream for git pull/status\r\n    --[no-]progress       force progress reporting\r\n    --[no-]prune          prune locally removed refs\r\n    --no-verify           bypass pre-push hook\r\n    --verify              opposite of --no-verify\r\n    --[no-]follow-tags    push missing but relevant tags\r\n    --[no-]signed[=(yes|no|if-asked)]\r\n                          GPG sign the push\r\n    --[no-]atomic         request atomic transaction on remote side\r\n    -o, --[no-]push-option <server-specific>\r\n                          option to transmit\r\n    -4, --ipv4            use IPv4 addresses only\r\n    -6, --ipv6            use IPv6 addresses only\r\n\r\n\r\nC:\\Users\\karan\\Downloads\\kala>\u001b[?1004h"
-                      }
-                    ],
-                    "activeIndex": 0
-                  },
-                  "icon": "zap",
-                  "title": "Terminal"
-                }
-              }
-            ]
+            "id": "7faa83087e18ad7a",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "List.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "List"
+            }
+          },
+          {
+            "id": "a8935a41459b258f",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "RAG.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "RAG"
+            }
+          },
+          {
+            "id": "de55af696b9578a9",
+            "type": "leaf",
+            "state": {
+              "type": "terminal-view",
+              "state": {
+                "tabs": [
+                  {
+                    "name": "Terminal 1",
+                    "color": "",
+                    "cwd": "/home/karan/Downloads/kala/interview/",
+                    "bufferSerial": "\r\n\u001b[36;1minterview\u001b[0m \u001b[36;3mmain\u001b[0m \u001b[36m ? \u001b[1m❯\u001b[0m git status\r\nOn branch main\r\nYour branch is up to date with 'origin/main'.\r\n\r\nChanges not staged for commit:\r\n  (use \"git add/rm <file>...\" to update what will be committed)\r\n  (use \"git restore <file>...\" to discard changes in working directory)\r\n\u001b[8C\u001b[31mmodified:   .obsidian/community-plugins.json\r\n\u001b[8Cmodified:   .obsidian/plugins/google-drive-sync/data.json\r\n\u001b[8Cmodified:   .obsidian/plugins/lean-terminal/data.json\r\n\u001b[8Cmodified:   .obsidian/plugins/lean-terminal/node_modules/node-pty/.binary-manifest.json\r\n\u001b[8Cmodified:   .obsidian/plugins/lean-terminal/node_modules/node-pty/lib/windowsConoutConnection.js\r\n\u001b[8Cdeleted:    .obsidian/plugins/lean-terminal/node_modules/node-pty/third_party/conpty/1.23.251008001/win10-arm64/OpenConsole.exe\r\n\u001b[8Cdeleted:    .obsidian/plugins/lean-terminal/node_modules/node-pty/third_party/conpty/1.23.251008001/win10-arm64/conpty.dll\r\n\u001b[8Cdeleted:    .obsidian/plugins/lean-terminal/node_modules/node-pty/third_party/conpty/1.23.251008001/win10-x64/OpenConsole.exe\r\n\u001b[8Cdeleted:    .obsidian/plugins/lean-terminal/node_modules/node-pty/third_party/conpty/1.23.251008001/win10-x64/conpty.dll\r\n\u001b[8Cmodified:   .obsidian/workspace.json\r\n\u001b[8Cdeleted:    hpe-networking-prep.md\r\n\u001b[8Cdeleted:    hpe.md\r\n\u001b[8Cdeleted:    hsbc/hsbc exp.md\r\n\u001b[8Cdeleted:    hsbc/hsbc q bank.md\r\n\u001b[8Cdeleted:    hsbc/hsbc-old.md\r\n\r\n\u001b[0mUntracked files:\r\n  (use \"git add <file>...\" to include in what will be committed)\r\n\u001b[8C\u001b[31m.obsidian/plugins/git-obsi-sync/ .obsidian/plugins/github-sync/   .obsidian/plugins/obsidian-git/\r\n\r\n\u001b[0mno changes added to commit (use \"git add\" and/or \"git commit -a\")\r\n\r\n\u001b[36;1minterview\u001b[0m \u001b[36;3mmain\u001b[0m \u001b[36m ? \u001b[1m❯\u001b[0m git commit -m\r\nerror: switch `m' requires a value\r\n\r\n\u001b[36;1minterview\u001b[0m \u001b[36;3mmain\u001b[0m \u001b[36m ? \u001b[1m✗\u001b[0m freebuff\r\nUpdate available: 0.2.33 → 0.2.36\r\nDownload complete! Starting Freebuff...\r\nfreebuff --continue 2026-11-05T14-58-27.160Z\u001b[44D\u001b[?1049h\u001b[H\u001b[97m  \u001b[38;5;249mYour branch is up to date with 'origin/main'.\u001b[97m                                                                                                                      \r\n  \u001b[38;5;249mChanges not staged for commit:\u001b[97m                                                                                                                                     \r\n  \u001b[38;5;249m  (use \"git add/rm <file>...\" to update what will be committed)\u001b[97m                                                                                                    \r\n  \u001b[38;5;249m  (use \"git restore <file>...\" to discard changes in working directory)\u001b[97m                                                                                            \r\n  \u001b[38;5;146;4mShow 21 more lines\u001b[97;24m                                                                                                                                                 \r\n  \u001b[38;5;41m$ \u001b[38;5;255;1mgit diff --stat\u001b[97;22m                                                                                                                                                  \r\n  \u001b[38;5;249m .obsidian/community-plugins.json                   |    5 +-\u001b[97m                                                                                                      \r\n  \u001b[38;5;249m .obsidian/plugins/google-drive-sync/data.json      |    7 +\u001b[97m                                                                                                       \r\n  \u001b[38;5;249m .obsidian/plugins/lean-terminal/data.json          |   42 +-\u001b[97m                                                                                                      \r\n  \u001b[38;5;249m .../node_modules/node-pty/.binary-manifest.json    |    6 +-\u001b[97m                                                                                                      \r\n  \u001b[38;5;249m .../node-pty/lib/windowsConoutConnection.js        |  153 +-\u001b[97m                                                                                                      \r\n  \u001b[38;5;146;4mShow 11 more lines\u001b[97;24m                                                                                                                                                 \r\n  \u001b[38;5;41m$ \u001b[38;5;255;1mgit log -5 --oneline\u001b[97;22m                                                                                                                                             \r\n  \u001b[38;5;249m9a4f36f sync: 2026-11-05 14:54:33\u001b[97m                                                                                                                                  \r\n  \u001b[38;5;249m218b234 sync: initial vault snapshot\u001b[97m                                                                                                                               \r\n  \u001b[38;5;249m9cefa2f Add fast/ DSA question banks for linked lists and binary trees\u001b[97m                                                                                             \r\n  \u001b[38;5;249mbc44cea hpe pending added\u001b[97m                                                                                                                                          \r\n  \u001b[38;5;249mc5929e0 Add HPE networking role prep: fresher Q&A guide with abbreviations table\u001b[97m                                                                                   \r\n  \u001b[38;5;41m$ \u001b[38;5;255;1mgit remote -v\u001b[97;22m                                                                                                                                                    \r\n  \u001b[38;5;249morigin  https://github.com/kids-see-ghosts-23/obsidian-interview.git (fetch)\u001b[97m                                                                                       \r\n  \u001b[38;5;249morigin  https://github.com/kids-see-ghosts-23/obsidian-interview.git (push)\u001b[97m                                                                                        \r\n  \u001b[38;5;41m$ \u001b[38;5;255;1mfind . -name \"AGENTS.md\" -o -name \"CLAUDE.md\" -not -path \"*/node_modules/*\" 2>/dev/null | head -10\u001b[97;22m                                                               \r\n                                                                                                                                                                     \r\n  \u001b[38;5;249m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[97m   \r\n  \u001b[38;5;249m│\u001b[97m \u001b[38;5;255;1mLooooooong running AI agents\u001b[97;22m                                                                                                                   \u001b[38;5;249mAd [Report 3]\u001b[97m \u001b[38;5;249m│\u001b[97m   \r\n  \u001b[38;5;249m│\u001b[97m \u001b[38;5;249mBuild and run AI agents that don't time out on Trigger.dev\u001b[97m                                                                                     \u001b[38;5;249;4mtrigger.dev ↗\u001b[97;24m \u001b[38;5;249m│\u001b[97m   \r\n  \u001b[38;5;249m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[97m   \r\n                                                                                                                                                                     \r\n  \u001b[38;5;255m• \u001b[1mThinking\u001b[97;22m                                                                                                                                                         \r\n    \u001b[38;5;249;3m...those untracked directories that shouldn't be committed. But from what I can see, they seem fine (plugin JS/manifest/styles).**Preparing commit** I’ll \u001b[97;23m       \r\n    \u001b[38;5;249;3mstage everything with `git add -A` and commit. For the commit message, I need to follow the repo’s style, which has messages like \"sync: 2026-11-05 \u001b[97;23m             \r\n    \u001b[38;5;249;3m14:54:33\" or \"sync: initial vault snapshot.\" Since this is a mix of vault sync and content changes, something like \"Sync vault: update plugins and clean \u001b[97;23m        \r\n    \u001b[38;5;249;3mup prep notes\" seems fitting. I’ll also add the Codebuff footer, as the user didn’t mention otherwise. After staging and committing, I’ll push. I’ll check\u001b[97;23m       \r\n    \u001b[38;5;249;3m the commit first with `git diff` to confirm everything looks good.\u001b[97;23m                                                                                              \r\n                                                                                                                                                                     \r\n  \u001b[38;5;41m$ \u001b[38;5;255;1mgit add -A && git status --short\u001b[97;22m                                                                                                                                 \r\n  \u001b[38;5;41m$ \u001b[38;5;255;1mgit commit -m \"$(cat <<'EOF'\u001b[97;22m                                                                                                                                     \r\n  \u001b[38;5;255;1mSync vault: update Obsidian plugins/config and remove old prep notes\u001b[97;22m                                                                                               \r\n                                                                                                                                                                     \r\n  \u001b[38;5;255;1m🤖\u001b[97;22m \u001b[38;5;255;1m Generated with Codebuff\u001b[97;22m                                                                                                                                         \r\n  \u001b[38;5;255;1mCo-Authored-By: Codebuff <noreply@codebuff.com>\u001b[97;22m                                                                                                                    \r\n  \u001b[38;5;255;1mEOF\u001b[97;22m                                                                                                                                                                \r\n  \u001b[38;5;255;1m)\"\u001b[97;22m                                                                                                                                                                 \r\n \u001b[38;5;249m╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[97m \r\n \u001b[38;5;249m│\u001b[97m \u001b[38;5;255;1mLooooooong running AI agents\u001b[97;22m                                                                                                                     \u001b[38;5;249m Ad [Report 2]\u001b[97m \u001b[38;5;249m│\u001b[97m \r\n \u001b[38;5;249m│\u001b[97m \u001b[38;5;249mBuild and run AI agents that don't time out on Trigger.dev\u001b[97m                                                                                                      \u001b[38;5;249m│\u001b[97m \r\n \u001b[38;5;249m│\u001b[97m \u001b[38;5;233;48;5;249;1m Try for free \u001b[97;49;22m \u001b[38;5;249;4mtrigger.dev\u001b[97;24m                                                                                                                                      \u001b[38;5;249m│\u001b[97m \r\n \u001b[38;5;249m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[97m \r\n\u001b[48;5;236m \u001b[38;5;252mw\u001b[38;5;188;1mo\u001b[38;5;254mr\u001b[38;5;255mk\u001b[38;5;61;22;2mi\u001b[38;5;67mn\u001b[38;5;103mg\u001b[38;5;104;22m.\u001b[38;5;146m..\u001b[97m                                                                                                                                              \u001b[38;5;146m47s\u001b[97m   \u001b[38;5;146m■ E\u001b[48;5;235msc\u001b[97m \r\n\u001b[38;5;255;49m╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\r\n│\u001b[97m                                                                                                                                                                   \u001b[38;5;255m│\r\n│\u001b[97m  \u001b[92;1m▍\u001b[38;5;249;22mAdd to the current task (/ for commands)\u001b[97m                                                                                                                        \u001b[38;5;255m│\r\n│\u001b[97m                                                                                                                                                                   \u001b[38;5;255m│\r\n╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\r\n\u001b[97m \u001b[38;5;155mGlyph Cluster\u001b[38;5;249m · ~/Downloads/kala/interview · \u001b[38;5;155m/model\u001b[38;5;249m to change · Chat: ok bro push all the code and name the commit please\u001b[97m                                           \r\n \u001b[38;5;255m←\u001b[38;5;249m for history · \u001b[38;5;255m?\u001b[38;5;249m for help\u001b[97m                                                                                                                                          \u001b[7A\u001b[154D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
+                  }
+                ],
+                "activeIndex": 0
+              },
+              "icon": "zap",
+              "title": "Terminal"
+            }
           }
         ],
-        "direction": "horizontal"
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -199,6 +148,7 @@
             "state": {
               "type": "backlink",
               "state": {
+                "file": "RAG.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -217,6 +167,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
+                "file": "RAG.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -259,6 +210,7 @@
             "state": {
               "type": "outline",
               "state": {
+                "file": "RAG.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -267,15 +219,16 @@
               "title": "Outline"
             }
           }
-        ]
+        ],
+        "currentTab": 4
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "left-ribbon": {
     "hiddenItems": {
+      "lean-terminal:Open terminal": false,
       "publish:Publish changes...": false,
       "switcher:Open quick switcher": false,
       "graph:Open graph view": false,
@@ -285,28 +238,38 @@
       "command-palette:Open command palette": false,
       "bases:Create new base": false,
       "new-3d-graph:Open 3d graph": false,
-      "obsidian-extract-pdf-highlights:PDF Highlights": false,
       "obsidian-excalidraw-plugin:New drawing": false,
       "obsidian-media-db-plugin:Add new Media DB entry": false,
-      "lean-terminal:Open terminal": false,
-      "obsidian-statusbar-pomo:Start pomodoro": false
+      "obsidian-statusbar-pomo:Start pomodoro": false,
+      "github-sync:Sync with Remote": false,
+      "obsidian-git:Open Git source control": false
     }
   },
-  "active": "8001a0099deaf3d2",
+  "active": "a8935a41459b258f",
   "lastOpenFiles": [
-    "hpe-networking-prep.md",
-    "pending.md",
+    "RAG.md",
+    "Projects/ALL-PROJECTS-CHEATSHEET.md",
+    "List.md",
+    "README.md",
+    "interviews/resume.md",
+    "pdfs(short)/Operating System Notes (1).pdf",
+    "pdfs(short)/Object Oriented Programming (1) (1).pdf",
+    "pdfs(short)/DBMS_Notes.pdf",
+    "pdfs(short)/Computer Networks.pdf",
+    "interviews/hpe/hpe-networking-prep.md",
+    "interviews/hpe",
     "fast/03-operating-systems.md",
-    "hpe.md",
+    "interviews/hpe/hpe.md",
+    "pending.md",
     "Pasted Image 20260924205002_707.png",
     "interviews/hpe.md",
     "Pasted image 20261001002352.png",
     "fast/04-computer-networks.md",
     "short.md",
-    "hsbc/hsbc-old.md",
-    "hsbc/hsbc q bank.md",
-    "hsbc/hsbc exp.md",
-    "hsbc",
+    "interviews/hsbc/hsbc-old.md",
+    "interviews/hsbc/hsbc q bank.md",
+    "interviews/hsbc/hsbc exp.md",
+    "interviews/hsbc",
     "pendinganswers.md",
     "hsbc q bank.md",
     "Excalidraw/Drawing 2026-09-24 20.21.00.excalidraw.md",
@@ -317,21 +280,12 @@
     "Projects/TERRAIN.md",
     "Projects/CLUBVERSE.md",
     "fast/02-dbms.md",
-    "README.md",
     "fast/01-oops-and-languages.md",
-    "Projects/SMTG.md",
-    "Projects/ALL-PROJECTS-CHEATSHEET.md",
-    "hegde/osM.md",
     "Pasted Image 20260924221811_169.png",
     "Pasted Image 20260924221343_020.png",
     "hegde/dbmsM.pdf",
     "Excalidraw",
     "hegde/cnM.pdf",
-    "hegde/osM.pdf",
-    "hegde/oopsM.pdf",
-    "hegde",
-    "Projects",
-    "pdfs(short)/Computer Networks.pdf",
-    "pdfs(short)/DBMS_Notes.pdf"
+    "hegde/osM.pdf"
   ]
 }
