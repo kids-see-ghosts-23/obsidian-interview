@@ -612,22 +612,20 @@ Answer: Always yes: "What does the first six months look like?", "Which product 
 
 ## Sources
 
-| Label | Source |
-|---|---|
-| GfG - OFSS Associate Consultant (2024) | https://www.geeksforgeeks.org/interview-experiences/oracle-interview-experience-set-42-ofss-for-associate-consultant |
-| GfG - Oracle Associate Consultant, online process (published 2024) | https://www.geeksforgeeks.org/interview-experiences/oracle-interview-experience-for-associate-consultant |
-| GfG - Oracle Associate Consultant, On-Campus 2023 batch | https://www.geeksforgeeks.org/interview-experiences/oracle-interview-experience-for-associate-consultant-on-campus |
-| GfG - OFSS Associate Consultant, Mumbai (2024) | https://www.geeksforgeeks.org/interview-experiences/ofss-interview-experience-for-associate-consultant |
-| GfG - OFSS Associate Consultant, JIIT Noida, 2025 batch | https://www.geeksforgeeks.org/interview-experiences/oracle-financial-software-services-interview-experience-associate-consultant-full-time |
-| AmbitionBox - Oracle Associate Consultant | https://www.ambitionbox.com/interviews/oracle-interview-questions/associate-consultant |
-| Glassdoor - Oracle Associate Applications Engineer, Bengaluru (2015-16) | https://www.glassdoor.com/Interview/Oracle-Associate-Applications-Engineer-Interview-Questions-EI_IE1737.0,6_KO7,38.htm |
-| Quora - Oracle India experienced candidate | https://www.quora.com/What-are-peoples-interview-experiences-in-Oracle-India-as-an-experienced-candidate |
-| FundoCareer - Oracle India guide (2026) | https://www.fundocareer.com/blog/interview-guides/oracle-interview-questions-2026 |
-| TryRehearsal - Oracle Interview Guide (2026) | https://www.tryrehearsal.ai/company-interviews/oracle-interview-guide |
-| InterviewQuery - Oracle ML Engineer guide | https://interviewquery.com/interview-guides/oracle-machine-learning-engineer |
-| LinkJob - Oracle ML interview report (2026) | https://www.linkjob.ai/interview-questions/oracle-machine-learning-interview |
-| FinalRoundAI - Oracle Interview Questions (compiled sessions 2023-2025) | https://www.finalroundai.com/blog/oracle-interview-questions-live-data |
-| Scaler - GenAI interview questions (2026) | https://www.scaler.com/topics/generative-ai-interview-questions-answers |
-| YouTube - Oracle Cloud Generative AI Engineer questions | https://www.youtube.com/watch?v=zxulaVQkkAY |
-| Testbook - Oracle Interview Questions | https://testbook.com/interview/oracle-interview-questions |
-| Jointaro - Oracle Interview Questions (2025) | https://www.jointaro.com/interviews/companies/oracle |
+- GfG - OFSS Associate Consultant (2024): https://www.geeksforgeeks.org/interview-experiences/oracle-interview-experience-set-42-ofss-for-associate-consultant
+- GfG - Oracle Associate Consultant, online process (published 2024): https://www.geeksforgeeks.org/interview-experiences/oracle-interview-experience-for-associate-consultant
+- GfG - Oracle Associate Consultant, On-Campus 2023 batch: https://www.geeksforgeeks.org/interview-experiences/oracle-interview-experience-for-associate-consultant-on-campus
+- GfG - OFSS Associate Consultant, Mumbai (2024): https://www.geeksforgeeks.org/interview-experiences/ofss-interview-experience-for-associate-consultant
+- GfG - OFSS Associate Consultant, JIIT Noida, 2025 batch: https://www.geeksforgeeks.org/interview-experiences/oracle-financial-software-services-interview-experience-associate-consultant-full-time
+- AmbitionBox - Oracle Associate Consultant: https://www.ambitionbox.com/interviews/oracle-interview-questions/associate-consultant
+- Glassdoor - Oracle Associate Applications Engineer, Bengaluru (2015-16): https://www.glassdoor.com/Interview/Oracle-Associate-Applications-Engineer-Interview-Questions-EI_IE1737.0,6_KO7,38.htm
+- Quora - Oracle India experienced candidate: https://www.quora.com/What-are-peoples-interview-experiences-in-Oracle-India-as-an-experienced-candidate
+- FundoCareer - Oracle India guide (2026): https://www.fundocareer.com/blog/interview-guides/oracle-interview-questions-2026
+- TryRehearsal - Oracle Interview Guide (2026): https://www.tryrehearsal.ai/company-interviews/oracle-interview-guide
+- InterviewQuery - Oracle ML Engineer guide: https://interviewquery.com/interview-guides/oracle-machine-learning-engineer
+- LinkJob - Oracle ML interview report (2026): https://www.linkjob.ai/interview-questions/oracle-machine-learning-interview
+- FinalRoundAI - Oracle Interview Questions (compiled sessions 2023-2025): https://www.finalroundai.com/blog/oracle-interview-questions-live-data
+- Scaler - GenAI interview questions (2026): https://www.scaler.com/topics/generative-ai-interview-questions-answers
+- YouTube - Oracle Cloud Generative AI Engineer questions: https://www.youtube.com/watch?v=zxulaVQkkAY
+- Testbook - Oracle Interview Questions: https://testbook.com/interview/oracle-interview-questions
+- Jointaro - Oracle Interview Questions (2025): https://www.jointaro.com/interviews/companies/oracle
