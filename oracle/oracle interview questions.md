@@ -9,12 +9,12 @@
 ## 1. OOP and Java
 
 **1.1 What is OOP? Explain the four pillars.**
-Source: GfG - OFSS Associate Consultant (2024); AmbitionBox - Oracle Associate Consultant (no year given).
+Source: GfG - OFSS Associate Consultant (2024); AmbitionBox - Oracle Associate Consultant (2026 page).
 Answer: OOP organises code around objects that hold state (data) and behaviour (methods). Pillars: Encapsulation (hide fields, expose methods), Inheritance (reuse a parent's behaviour), Polymorphism (one interface, many behaviours - overloading at compile time, overriding at runtime), Abstraction (expose what, hide how, via abstract classes and interfaces).
 
-**1.2 Explain the four pillars, their significance and how they are used.**
-Source: AmbitionBox - Oracle Associate Consultant (no year given).
-Answer: Encapsulation protects invariants and lets you change internals safely. Inheritance removes duplication but should only model a true "is-a". Polymorphism makes code pluggable (a `Payment` interface with card, UPI, netbanking implementations). Abstraction keeps callers away from details, so APIs stay simple and swappable.
+**1.2 Explain the four pillars, their significance and how you leveraged them in your project.**
+Source: AmbitionBox - Oracle Associate Consultant (2026 page).
+Answer: Encapsulation protects invariants and lets you change internals safely - e.g. a `BankAccount` with a private balance and a `withdraw()` that checks funds. Inheritance removes duplication but should only model a true "is-a". Polymorphism makes code pluggable (a `Payment` interface with card, UPI, netbanking implementations). Abstraction keeps callers away from details, so APIs stay simple and swappable. Tie one to your own project.
 
 **1.3 Explain all OOP concepts in Java.**
 Source: GfG - OFSS Associate Consultant, Mumbai (2024).
@@ -51,6 +51,14 @@ Answer: Give one code-level example each: private field + getter (encapsulation)
 **1.11 Java/OOP/SQL fundamentals followed by 4 small coding questions (including swapping variables).**
 Source: Glassdoor - Oracle Associate Applications Engineer, Bengaluru (2015-16 entries).
 Answer: Prepare the basics in 1.1-1.9 and swap without a temp: `a = a + b; b = a - b; a = a - b;` (or XOR). Then a simple string/array task.
+
+**1.12 Difference between Array and ArrayList in Java.**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: An array is fixed-size, can hold primitives, and has little overhead (`int[] a = new int[10]`). ArrayList is a resizable wrapper over an array in java.util: it holds only objects (primitives get autoboxed), provides add/remove/contains/indexOf, and grows automatically (about 1.5x). Use an array when the size is fixed and performance matters; use ArrayList when you need flexibility and collection methods.
+
+**1.13 Difference between abstract class and interface.**
+Source: TryRehearsal - Oracle Interview Guide (2026).
+Answer: An abstract class can hold state (fields), constructors, and both abstract and concrete methods - it models an "is-a" with shared code, and a class extends only one. An interface is a contract: constants and abstract methods (plus default/static/private methods since Java 8/9), no instance state, and a class can implement many. Use an abstract class for common implementation, an interface for capability (`Comparable`, `Runnable`).
 
 ---
 
@@ -226,6 +234,71 @@ In Python: `collections.Counter(s)`.
 Source: Jointaro - Oracle Interview Questions (2025 report, India).
 Answer: Typical patterns are arrays/strings with a hash map, sliding window, two pointers, or a tree traversal. Practice explaining the pattern name and complexity before coding.
 
+**2.22 Write code to detect a cycle in a linked list.**
+Source: TryRehearsal - Oracle Interview Guide (2026).
+Answer: Floyd's tortoise and hare:
+```python
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+        if slow is fast: return True
+    return False
+```
+O(n) time, O(1) space. To find the cycle start, reset one pointer to head and move both one step until they meet. A hash set of visited nodes also works but uses O(n) space.
+
+**2.23 Sort an array where every element is at most k away from its target position. Start naive, then improve.**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: Naive: insertion sort stays local, O(nk). Better: a min-heap of the first k+1 elements - pop the minimum into the result and push the next element, since each element is at most k+1 places from its final spot. O(n log k) time, O(k) space.
+```python
+import heapq
+def k_sort(a, k):
+    h, out = a[:k+1], []
+    heapq.heapify(h)
+    for x in a[k+1:]:
+        out.append(heapq.heappop(h)); heapq.heappush(h, x)
+    while h: out.append(heapq.heappop(h))
+    return out
+```
+
+**2.24 Delete target leaf nodes from a binary tree.**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: Post-order DFS - process the children first, then decide. If a node is a leaf (after recursion) and its value equals the target, return None so the parent drops it. Deleting leaves can turn a parent into a new leaf with the same target, so clarify that case and repeat until nothing changes.
+```python
+def prune(node, target):
+    if not node: return None
+    node.left, node.right = prune(node.left, target), prune(node.right, target)
+    if not node.left and not node.right and node.val == target:
+        return None
+    return node
+```
+
+**2.25 Given a rotated sorted array and the number of rotations, find the index of the maximum element.**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: The maximum sits just before the rotation point. Binary search comparing `a[mid]` with `a[hi]`: if `a[mid] >= a[hi]` the max is at mid or to the left (`hi = mid`), otherwise it is to the right (`lo = mid + 1`). O(log n).
+```python
+def max_idx(a):
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] >= a[hi]: hi = mid
+        else: lo = mid + 1
+    return lo
+```
+If duplicates are allowed, handle `a[mid] == a[hi]` with `hi -= 1`.
+
+**2.26 Implement a simplified Redis-like data structure in Go.**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: A map from key to an entry that is either a string or a doubly linked list of strings (O(1) push/remove at both ends). `set` overwrites, `list_push` prepends, `get` returns either type, `list_remove` walks from the head when count > 0, from the tail when count < 0, and removes all matches when count = 0. Add a `sync.Mutex` for concurrent access and per-key expiry timestamps with lazy cleanup. Explain trade-offs out loud rather than racing to finish.
+
+**2.27 Design a parking lot (two floors, priority allocation, time-based charging, database and scale).**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: Entities: ParkingLot, Floor, Spot (size), Vehicle (size), Ticket (entry time, spot), Payment. Allocation: a small vehicle takes a compact spot on floor 1 first, then a shared spot on floor 2; large vehicles only floor 2. Keep a free-list per spot size for O(1) allocation and use a transaction/row lock to avoid double-booking. Charging: hourly rate by vehicle type, computed on exit from the ticket timestamps, paid before the gate opens. Schema: vehicle, spot (status), ticket (FKs, entry/exit), payment (FK ticket, amount, method). Scale: partition by lot/floor, cache free counts in Redis, make payment async and idempotent, keep tickets append-only for history.
+
+**2.28 Different types of trees, traversal and recursion.**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: Types: binary tree, BST, AVL, red-black, heap, trie, B-tree, segment tree. Traversals: inorder (left-root-right, sorted on a BST), preorder (root-left-right), postorder (left-right-root, used for deletion), level-order (BFS with a queue). Recursion: base case plus a smaller subproblem - tree problems are naturally recursive because a subtree has the same shape as the tree.
+
 ---
 
 ## 3. SQL and DBMS
@@ -354,6 +427,41 @@ END;
 /
 ```
 
+**3.22 Difference between VARCHAR and VARCHAR2.**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: In Oracle, `VARCHAR` currently behaves like `VARCHAR2` but is reserved for ANSI/other-database compatibility and its behaviour could change; `VARCHAR2` is Oracle's own type with guaranteed semantics. Always use VARCHAR2 (up to 4000 bytes in SQL, 32767 in PL/SQL). Length is in bytes unless you specify `CHAR` semantics.
+
+**3.23 What are the components of the logical database structure in Oracle?**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: Data blocks (smallest unit of storage), extents (contiguous blocks), segments (a table, index or other object made of extents), and tablespaces (logical containers for segments). A tablespace maps physically to one or more datafiles; a schema is a user's collection of objects.
+
+**3.24 Explain the ANALYZE command in Oracle.**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: `ANALYZE TABLE t COMPUTE STATISTICS;` gathers optimizer statistics and can validate structure, check indexes and list chained rows. It is legacy for statistics - Oracle recommends `DBMS_STATS.GATHER_TABLE_STATS` instead.
+
+**3.25 What types of joins are used when writing subqueries?**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: Any join type can appear inside a subquery - inner, left/right/full outer - plus the conceptual semi join (`EXISTS`/`IN`), anti join (`NOT EXISTS`/`NOT IN`), scalar subqueries and correlated subqueries. Oracle's optimizer can unnest and rewrite them into hash, semi or anti joins, so write what is clear and check the execution plan.
+
+**3.26 What is the use of aggregate functions in Oracle?**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: They collapse many rows into one value per group: COUNT, SUM, AVG, MIN, MAX, plus LISTAGG, STDDEV, MEDIAN. Used with GROUP BY and filtered with HAVING. Window functions (`SUM(...) OVER (PARTITION BY ...)`) are the row-preserving version.
+
+**3.27 SQL query: find employees earning more than their manager.**
+Source: TryRehearsal - Oracle Interview Guide (2026).
+Answer:
+```sql
+SELECT e.name, e.salary, m.name AS manager, m.salary AS manager_salary
+FROM employees e
+JOIN employees m ON e.manager_id = m.emp_id
+WHERE e.salary > m.salary;
+```
+A self-join on the manager column. Use LEFT JOIN if you also want employees without managers.
+
+**3.28 Design a simple e-commerce database schema.**
+Source: TryRehearsal - Oracle Interview Guide (2026).
+Answer: users(id, email unique, name, created_at), addresses(id, user_id, line, city, pincode), products(id, name, price, stock, category_id), categories(id, name), orders(id, user_id, status, total, created_at), order_items(order_id, product_id, quantity, unit_price, PK(order_id, product_id)), payments(id, order_id, method, amount, status), reviews(user_id, product_id, rating, comment). Keep unit_price in order_items so history survives price changes, index foreign keys and order timestamps, and add CHECK (price >= 0).
+
 ---
 
 ## 4. Operating systems, SDLC and testing
@@ -453,6 +561,26 @@ Answer: Problem -> architecture (draw it) -> your contribution -> data -> model/
 **5.8 Questions about your internship, Jira usage and sprint work.**
 Source: GfG - OFSS Associate Consultant, JIIT Noida (2025 batch).
 Answer: Describe your role precisely: how stories were assigned, how you estimated, what you delivered each sprint, how review and testing worked, and what you learned from working with a tech lead.
+
+**5.9 Explain how APIs work and why we need them, with a real-world example.**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: An API is a contract: the server exposes endpoints with defined request/response formats, and clients call them without knowing the internals. We need them for reuse, decoupling, multiple clients (web, mobile, partners) and security (auth instead of direct database access). Real example: a food-delivery app calls a restaurant service for menus (`GET /restaurants/42/menu`), a payment gateway to charge the card, and a maps API for delivery time - each team owns its service and the contract stays stable.
+
+**5.10 Difference between Agile and Waterfall, and explain your project using it.**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: Waterfall is sequential with fixed requirements (requirements -> design -> build -> test -> deploy); Agile iterates in short sprints with continuous feedback and a changing backlog. For your own project say how you actually worked - research, prototype, evaluate, refine - which is iterative, and give one concrete example ("after the first evaluation I changed the model/feature and re-ran the tests"), or argue waterfall for the initial fixed design and agile inside it.
+
+**5.11 How do you resolve git conflicts and why do they occur?**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: They occur when two branches change the same lines (or one edits a file another deletes) since the merge base, so git cannot choose. Resolve: pull/rebase or merge, open each conflicted file, keep the correct combination by hand, delete the `<<<<<<<`, `=======`, `>>>>>>>` markers, run the tests, `git add` the files, and finish the merge/rebase with a commit. Prevent them with short-lived branches, frequent pulls, small commits and team conventions.
+
+**5.12 Explain the different scripts in Oracle CC&B.**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: CC&B is Oracle Utilities Customer Care and Billing. Its scripts are business-rule configuration (billing calculations, eligibility checks, workflows) written in the product's own scripting language rather than Java. Honest fresher answer: "I understand it as configurable business rules inside a utility billing product; I have not used CC&B hands-on, but I am ready to learn the product and its scripting quickly." Then redirect to your programming fundamentals.
+
+**5.13 Explain a project in detail and justify the technologies used.**
+Source: Dataford - Oracle Consultant interview guide (2026).
+Answer: For each tech choice give a reason and an alternative you rejected: "Python for the ML pipeline because of the ecosystem; Java would fit the enterprise service, but model work was faster in Python. PostgreSQL because the data was relational with clear constraints; MongoDB would fit if the schema changed per document. Streamlit for the demo to iterate quickly, with FastAPI as the production path."
 
 ---
 
@@ -608,6 +736,18 @@ Answer: One or two real ones with a sentence on what you get from them. Be ready
 Source: GfG - OFSS Associate Consultant (2024) and most experiences.
 Answer: Always yes: "What does the first six months look like?", "Which product or customer domain is this opening for?", "How is success measured in year one?"
 
+**8.14 Tell me about a time you faced a significant technical challenge. How did you handle it?**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: STAR. Pick a real bug or blocker, explain how you diagnosed it (reproduce, logs, isolate, test hypotheses), what you tried, the fix, and the outcome. Emphasise the process, not just the solution.
+
+**8.15 Describe a time you had a disagreement with a team member or manager. How was it resolved?**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: STAR. Show listening and evidence: "I asked why, shared the data/benchmark, we tested both options and went with the one that won - I documented the decision." If the decision went against you, say you committed to it and flagged the risk.
+
+**8.16 Tell me about a time you were under a tight deadline and could not complete everything. What did you prioritise?**
+Source: LinkJob - Oracle technical interview report (Feb 2026).
+Answer: STAR. Show prioritisation by impact and risk: "I listed what was critical for the demo vs nice-to-have, told the team early, delivered the core path working and cut scope X, which we added afterwards." Communicate early - never silently drop work.
+
 ---
 
 ## Sources
@@ -629,3 +769,6 @@ Answer: Always yes: "What does the first six months look like?", "Which product 
 - [YouTube - Oracle Cloud Generative AI Engineer questions](https://www.youtube.com/watch?v=zxulaVQkkAY)
 - [Testbook - Oracle Interview Questions](https://testbook.com/interview/oracle-interview-questions)
 - [Jointaro - Oracle Interview Questions (2025)](https://www.jointaro.com/interviews/companies/oracle)
+- [LinkJob - Oracle technical interview report (Feb 2026)](https://www.linkjob.ai/interview-questions/oracle-technical-interview)
+- [Dataford - Oracle Consultant interview guide (2026)](https://dataford.io/interview-guides/oracle/consultant)
+- [Glassdoor - Oracle Associate Consultant](https://www.glassdoor.com/Interview/Oracle-Associate-Consultant-Interview-Questions-EI_IE1737.0,6_KO7,27.htm)
