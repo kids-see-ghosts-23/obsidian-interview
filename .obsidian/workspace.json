@@ -8,83 +8,20 @@
         "type": "tabs",
         "children": [
           {
-            "id": "fab791ee32a0005e",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Projects/SMTG.md",
-                "mode": "preview",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "SMTG"
-            }
-          },
-          {
-            "id": "7faa83087e18ad7a",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "List.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "List"
-            }
-          },
-          {
-            "id": "a8935a41459b258f",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Projects/TERRAIN.md",
-                "mode": "preview",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "TERRAIN"
-            }
-          },
-          {
-            "id": "7db455ab1f10a2a5",
-            "type": "leaf",
-            "state": {
-              "type": "terminal-view",
-              "state": {
-                "tabs": [
-                  {
-                    "name": "Terminal 1",
-                    "color": "",
-                    "cwd": "/home/karan/Downloads/kala/interview",
-                    "bufferSerial": "\r\n\u001b[36;1minterview\u001b[0m \u001b[36;3mmain\u001b[0m \u001b[36m \u001b[1m❯\u001b[0m freebuff\u001b[1B\u001b[27D\u001b[?1049h\u001b[H\u001b[97m  \u001b[38;5;255merase given iterator, no random access. \u001b[38;5;209;48;5;238;1m map \u001b[38;5;255;49;22m: ordered key-value (usually red-black tree), \u001b[38;5;209;48;5;238;1m O(log n) \u001b[38;5;255;49;22m lookup/insert, keys sorted.\u001b[97m                                \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m26. \u001b[38;5;255;1mWhat is an iterator invalidation?\u001b[97;22m                                                                                                                            \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m- \u001b[38;5;255mOperations that make existing iterators/pointers/references invalid (e.g., \u001b[38;5;209;48;5;238;1m vector \u001b[38;5;255;49;22m reallocation invalidates all; \u001b[38;5;209;48;5;238;1m unordered_map \u001b[38;5;255;49;22m rehash may invalidate \u001b[97m       \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255miterators).\u001b[97m                                                                                                                                                      \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m27. \u001b[38;5;255;1mWhat is the difference between \u001b[38;5;209;48;5;238m throw \u001b[38;5;255;49m, \u001b[38;5;209;48;5;238m try/catch \u001b[38;5;255;49m, and \u001b[38;5;209;48;5;238m noexcept \u001b[38;5;255;49m?\u001b[97;22m                                                                                         \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m- \u001b[38;5;209;48;5;238;1m throw \u001b[38;5;255;49;22m raises an exception; \u001b[38;5;209;48;5;238;1m try/catch \u001b[38;5;255;49;22m handles it. \u001b[38;5;209;48;5;238;1m noexcept \u001b[38;5;255;49;22m specifies a function won’t throw (or conditionally); if it does throw, \u001b[38;5;209;48;5;238;1m std::terminate \u001b[38;5;255;49;22m is \u001b[97m    \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255mcalled. Important for move operations/optimizations.\u001b[97m                                                                                                             \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m28. \u001b[38;5;255;1mWhat is a namespace? What is \u001b[38;5;209;48;5;238m using namespace std; \u001b[38;5;255;49m and why avoid it in headers?\u001b[97;22m                                                                             \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m- \u001b[38;5;255mNamespace prevents name collisions. \u001b[38;5;209;48;5;238;1m using namespace std; \u001b[38;5;255;49;22m brings all \u001b[38;5;209;48;5;238;1m std \u001b[38;5;255;49;22m names into scope; in headers it pollutes every includer’s namespace and can \u001b[97m       \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255mcause ambiguous collisions.\u001b[97m                                                                                                                                      \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m29. \u001b[38;5;255;1mWhat are references vs pointers in C++?\u001b[97;22m                                                                                                                      \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m- \u001b[38;5;255mReference: alias, must be initialized, cannot be reseated, no null reference (in valid code), cleaner syntax. Pointer: can be null, reseatable, supports \u001b[97m      \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255marithmetic, explicit dereference.\u001b[97m                                                                                                                                \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m30. \u001b[38;5;255;1mWhat is \u001b[38;5;209;48;5;238m explicit \u001b[38;5;255;49m used for?\u001b[97;22m                                                                                                                                 \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;146m- \u001b[38;5;255mPrevents implicit conversions/copy-initialization via single-argument (or convertible) constructors and conversion operators. Helps avoid surprising \u001b[97m          \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255mconversions (e.g., \u001b[38;5;209;48;5;238;1m MyClass obj = 5; \u001b[38;5;255;49;22m).\u001b[97m                                                                                                                          \u001b[48;5;235m \r\n\u001b[49m                                                                                                                                                    \u001b[38;5;249;2m⎘\u001b[97;22m \u001b[38;5;249;2m•\u001b[97;22m \u001b[38;5;146;2m55s\u001b[97;22m \u001b[38;5;249;2m•\u001b[97;22m \u001b[38;5;249;2m△▽\u001b[97;22m   \u001b[48;5;235m \r\n\u001b[49m                                                                                                                                                                   \u001b[48;5;235m \r\n\u001b[49m \u001b[48;5;155m \u001b[49m \u001b[38;5;249;2m[05:46 AM]\u001b[97;22m                                                                                                                                                      \u001b[48;5;235m \r\n\u001b[49m \u001b[48;5;155m \u001b[49m \u001b[38;5;255;3mmake it into file named candcpp.md\u001b[38;5;249;23;2m ⎘\u001b[97;22m                                                                                                                            \u001b[48;5;235m \r\n\u001b[49m                                                                                                                                                                   \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255m• \u001b[1mThinking\u001b[97;22m                                                                                                                                                       \u001b[48;5;235m \r\n\u001b[49m    \u001b[38;5;249;3m**Saving interview questions** The user wants me to save the C and C++ interview questions into a file called `candcpp.md`. I need to create that file in\u001b[97;23m      \u001b[48;5;235m \r\n\u001b[49m    \u001b[38;5;249;3m the project and make sure the content is well-formatted. I'll write the full content to `candcpp.md` in the project root. Alright, let's get that done!\u001b[97;23m       \u001b[48;5;235m \r\n\u001b[49m                                                                                                                                                                   \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;255m• \u001b[1mCreate\u001b[22m candcpp.md\u001b[97m                                                                                                                                              \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249mSuggested followups:\u001b[97m                                                                                                                                             \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m→\u001b[38;5;255m Add code snippets\u001b[97m                                                                                                                                              \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m→\u001b[38;5;255m Make revision checklist\u001b[97m                                                                                                                                        \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m→\u001b[38;5;255m Add concurrency Qs\u001b[97m                                                                                                                                             \u001b[48;5;235m \r\n\u001b[49m                                                                                                                                                                   \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[97m  \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m│\u001b[97m \u001b[38;5;255;1mLooooooong running AI agents\u001b[97;22m                                                                                                                  \u001b[38;5;249mAd [Report 4]\u001b[97m \u001b[38;5;249m│\u001b[97m  \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m│\u001b[97m \u001b[38;5;249mBuild and run AI agents that don't time out on Trigger.dev\u001b[97m                                                                                    \u001b[38;5;249;4mtrigger.dev ↗\u001b[97;24m \u001b[38;5;249m│\u001b[97m  \u001b[48;5;235m \r\n\u001b[49m  \u001b[38;5;249m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[97m  \u001b[38;5;247;48;5;235m▄\r\n\u001b[97;49m                                                                                                                                                                   \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m  \u001b[38;5;255m• \u001b[1mThinking\u001b[97;22m                                                                                                                                                       \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m    \u001b[38;5;249;3m**Confirming file creation** The file was created successfully, and follow-up actions were suggested. I think I should confirm that everything went \u001b[97;23m           \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m    \u001b[38;5;249;3msmoothly and let the user know. A simple, clear confirmation should do the trick. I'll make sure to keep it concise and to the point, so the user knows \u001b[97;23m       \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m    \u001b[38;5;249;3mthat the task is complete and that I'm ready for the next step.\u001b[97;23m                                                                                                \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m                                                                                                                                                                   \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m  \u001b[38;5;255mCreated \u001b[38;5;209;48;5;238;1m candcpp.md \u001b[38;5;255;49;22m with 20 C and 30 C++ language-specific interview questions (no DSA), each with short answer hints.\u001b[97m                                          \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m                                                                                                                                                 \u001b[38;5;249;2m⎘\u001b[97;22m \u001b[38;5;249;2m•\u001b[97;22m \u001b[38;5;146;2m1m 21s\u001b[97;22m \u001b[38;5;249;2m•\u001b[97;22m \u001b[38;5;249;2m△▽\u001b[97;22m   \u001b[38;5;247;48;5;235m█\r\n\u001b[97;49m \u001b[38;5;249m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\u001b[97m \r\n \u001b[38;5;249m│\u001b[97m \u001b[38;5;255;1mSmart Prospecting for Sales Teams and Agencies\u001b[97;22m                                                                                                  \u001b[38;5;249m Ad [Report 3]\u001b[97m \u001b[38;5;249m│\u001b[97m \r\n \u001b[38;5;249m│\u001b[97m \u001b[38;5;249mScale your professional outreach with Closely's AI-driven LinkedIn and email automation.\u001b[97m                                                                       \u001b[38;5;249m│\u001b[97m \r\n \u001b[38;5;249m│\u001b[97m \u001b[38;5;233;48;5;249;1m Start Prospecting \u001b[97;49;22m \u001b[38;5;249;4mcloselyhq.com\u001b[97;24m                                                                                                                              \u001b[38;5;249m│\u001b[97m \r\n \u001b[38;5;249m╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[97m \r\n\u001b[38;5;255m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\r\n│\u001b[97m                                                                                                                                                                  \u001b[38;5;255m│\r\n│\u001b[97m  \u001b[38;5;249mEnter a coding task or / for commands\u001b[97m                                                                                                                           \u001b[38;5;255m│\r\n│\u001b[97m                                                                                                                                                                  \u001b[38;5;255m│\r\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\r\n\u001b[97m \u001b[38;5;155mGlyph Cluster\u001b[38;5;249m · ~/Downloads/kala/interview · \u001b[38;5;155m/model\u001b[38;5;249m to change · Chat: bro i have an interview make a c and cpp sepcific qs for interview not dsa language specific \r\n\u001b[97m \u001b[38;5;249mques...\u001b[97m                                                                                                                                                            \r\n \u001b[38;5;255m←\u001b[38;5;249m for history · \u001b[38;5;255m?\u001b[38;5;249m for help\u001b[97m                                                                                                                                         \u001b[9A\u001b[128D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
-                  }
-                ],
-                "activeIndex": 0
-              },
-              "icon": "zap",
-              "title": "Terminal"
-            }
-          },
-          {
             "id": "5441456c3f6049af",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "fast/06-linked-lists.md",
-                "mode": "source",
+                "file": "oracle/oracle interview questions.md",
+                "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "06-linked-lists"
+              "title": "oracle interview questions"
             }
           }
-        ],
-        "currentTab": 4
+        ]
       }
     ],
     "direction": "vertical"
@@ -146,7 +83,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "da3d1368037f4a66",
@@ -162,7 +100,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "fast/06-linked-lists.md",
+                "file": "Projects/SMTG.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -181,7 +119,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "fast/06-linked-lists.md",
+                "file": "Projects/SMTG.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -224,7 +162,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "fast/06-linked-lists.md",
+                "file": "Projects/SMTG.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -271,12 +209,15 @@
   },
   "active": "5441456c3f6049af",
   "lastOpenFiles": [
-    "fast/03-operating-systems.md",
-    "fast/01-oops-and-languages.md",
-    "candcpp.md",
     "Projects/TERRAIN.md",
     "List.md",
     "Projects/SMTG.md",
+    "oracle/oracle interview questions.md",
+    "oracle/oracle revision bank.md",
+    "fast/06-linked-lists.md",
+    "fast/03-operating-systems.md",
+    "fast/01-oops-and-languages.md",
+    "candcpp.md",
     "project prob.md",
     "Projects/MICROCLIMATE.md",
     "Projects/CLUBVERSE.md",
@@ -302,9 +243,6 @@
     "interviews/hsbc/hsbc exp.md",
     "interviews/hsbc",
     "pendinganswers.md",
-    "hsbc q bank.md",
-    "Excalidraw/Drawing 2026-09-24 20.21.00.excalidraw.md",
-    "buzzwords.md",
     "Pasted Image 20260924221811_169.png",
     "Pasted Image 20260924221343_020.png",
     "hegde/dbmsM.pdf",
