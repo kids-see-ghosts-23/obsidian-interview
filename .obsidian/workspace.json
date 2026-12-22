@@ -20,8 +20,43 @@
               "icon": "lucide-file",
               "title": "oracle interview questions"
             }
+          },
+          {
+            "id": "f062f80e36328718",
+            "type": "leaf",
+            "state": {
+              "type": "terminal-view",
+              "state": {
+                "tabs": [
+                  {
+                    "name": "Terminal 1",
+                    "color": "",
+                    "cwd": "/home/karan/Downloads/kala/interview",
+                    "bufferSerial": "\r\n\u001b[36;1minterview\u001b[0m \u001b[36;3mmain\u001b[0m \u001b[36m \u001b[1m❯\u001b[0m opencode\r\nStarting background server...\u001b[1B\u001b[29D\u001b[?1049h\u001b[H\u001b[97;48;5;233m   \u001b[90mOracle Associate Consulta\u001b[38;5;242mn\u001b[38;5;240mt\u001b[38;5;237m \u001b[30mi\u001b[97;48;5;235m   \u001b[38;5;150;1mGoComet full stack interv\u001b[38;5;144mi\u001b[38;5;101me\u001b[38;5;239mw\u001b[38;5;236m \u001b[90;48;5;233;22m + \u001b[97m                                                                                                 \r\n                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[90m+\u001b[97m \u001b[90m2 commands, 4 thoughts, 3 reads, 1 tool\u001b[97m                                                                            \u001b[40m  \u001b[38;5;150;1mGoComet full stack interview prep\u001b[97;22m       \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mI'll look at how the Oracle files are structured, then search the web for GoComet interview experiences (interview \u001b[97m  \u001b[40m  \u001b[38;5;150;1mContext\u001b[97;22m                                 \r\n\u001b[48;5;233m     \u001b[38;5;150mrounds only, last 4 years). Let me start the research.\u001b[97m                                                               \u001b[40m  \u001b[90m155,350 tokens\u001b[97m                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m  \u001b[90m78% used\u001b[97m                                \r\n\u001b[48;5;233m     \u001b[90m+\u001b[97m \u001b[90m6 thoughts, 34 tools\u001b[97m                                                                                               \u001b[40m  \u001b[90m99.7% cached\u001b[97m                            \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mResearch is solid now. I found recent (2023–2026) GoComet interview reports across Glassdoor, GeeksforGeeks, \u001b[97m        \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mOAHelper, AmbitionBox, LeetCode Discuss, Dataford, OpenGrind and 2026 AccioJob/GoComet hiring posts. I'll now write\u001b[97m  \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mthe two files mirroring the Oracle ones.\u001b[97m                                                                             \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[90m+\u001b[97m \u001b[90m1 command, 2 edits, 2 thoughts\u001b[97m                                                                                     \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mDone bro — created both files, same structure/style as the Oracle ones:\u001b[97m                                              \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;72mgocomet/gocomet interview questions.md\u001b[38;5;150m — every reported \u001b[1minterview-stage\u001b[22m question (OA excluded) with a short \u001b[97m       \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150manswer + source beside it. Only \u001b[1m2023–Nov/Dec 2026\u001b[22m reports used; 2021–2022 entries deliberately dropped.\u001b[97m            \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;72mgocomet/gocomet revision bank.md\u001b[38;5;150m — full one-day revision sheet: company + role facts, process map, all reported \u001b[97m   \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150mDSA problems with Python code, SQL queries + indexing, schema design (Slipwise + GoComet-style logistics schema),\u001b[97m  \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150mpuzzles with answers, system design/LLD templates, FastAPI/React/PostgreSQL/Neo4j/Celery/Redis rapid-fire, \u001b[97m        \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150massignment/project defense, HR/co-founder answers.\u001b[97m                                                                 \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mKey things I found that matter most for tomorrow:\u001b[97m                                                                    \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;150;1mClosest recent loop (12 Nov 2026, same exact role title):\u001b[22m 24-hour assignment → \u001b[1mR1 DSA + assignment discussion\u001b[22m → \u001b[97m   \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150;1mR2 System Design + Scalability\u001b[22m → \u001b[1mR3 Leadership/company fit\u001b[22m → \u001b[1mCofounder round\u001b[22m.\u001b[97m                                      \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;150;1mOther 2026 drives:\u001b[22m R1 = 2 LeetCode-medium problems on a shared editor (arrays/strings/graphs), R2 = projects + \u001b[97m    \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150mSQL joins/indexing + OOP or one more coding problem, R3 = HR/managerial; one format had a \u001b[1mgroup discussion\u001b[22m at the\u001b[97m  \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150mend.\u001b[97m                                                                                                               \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;150;1mMost repeated prep areas across 2023–2026:\u001b[22m LeetCode-medium arrays/strings/DP/graphs, \u001b[1m0/1 Knapsack\u001b[22m, \u001b[1mGroup \u001b[97;22m          \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150;1mAnagrams\u001b[22m, \u001b[1mLRU Cache\u001b[22m, \u001b[1mstack with O(1) middle\u001b[22m, \u001b[1mdifference of two linked-list numbers\u001b[22m, \u001b[1mRestore IP Addresses\u001b[22m, \u001b[1mSQL \u001b[97;22m     \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150;1mjoins + indexing\u001b[22m, a \u001b[1mschema design\u001b[22m question, \u001b[1mLLD (ATM / parking lot)\u001b[22m, and puzzles like \u001b[1m1000 bottles → 10 rats\u001b[22m, \u001b[1m3L/\u001b[97;22m  \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150;1m5L → 4L\u001b[22m, \u001b[1m9 coins in 2 weighings\u001b[22m.\u001b[97m                                                                                   \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;150;1m2026 full-stack guide warning:\u001b[22m the most common rejection reason was failing to optimise from brute force to the \u001b[97m   \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150moptimal solution live — so practise explaining brute force → optimal → complexity out loud.\u001b[97m                        \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;150;1mAssignment:\u001b[22m 24-hour/2-day full-stack project. They will ask you to defend it (schema, indexes, state management, \u001b[97m  \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150mAPI responsiveness, why FastAPI/React, what you'd scale). Build a clean working vertical slice, document \u001b[97m          \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150massumptions, and know every line.\u001b[97m                                                                                  \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[36m- \u001b[38;5;150;1mCompany pitch ready:\u001b[22m Singapore-HQ, founded 2016, \u001b[1mNova + GoOrder/GoProcure/GoTrack/GoShipment/GoInvoice\u001b[22m, 500+ \u001b[97m      \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150menterprise customers, 70+ countries, Bengaluru office. Use this for \"What do you know about GoComet?\" / \"Why \u001b[97m      \u001b[40m                                          \r\n\u001b[48;5;233m       \u001b[38;5;150mGoComet?\" in the co-founder round.\u001b[97m                                                                                 \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mAnd yes — all the best, you've got this 🙏n🔥a Go in with your project defense and DSA explanations rehearsed, think \u001b[97m  \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[38;5;150mout loud, and ask questions at the end.\u001b[97m                                                                              \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m     \u001b[31mBuild\u001b[90m · DeepSeek V4.1 Flash 1214 Free · 11m 8s · 82.0 tok/s\u001b[97m                                                          \u001b[40m                                          \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \r\n\u001b[48;5;233m  \u001b[31m┃\u001b[97;48;5;235m                                                                                                                     \u001b[48;5;233m  \u001b[40m                                          \r\n\u001b[48;5;233m  \u001b[31m┃\u001b[97;48;5;235m                                                                                                                     \u001b[48;5;233m  \u001b[40m                                          \r\n\u001b[48;5;233m  \u001b[31m┃\u001b[97;48;5;235m                                                                                                                     \u001b[48;5;233m  \u001b[40m                                          \r\n\u001b[48;5;233m  \u001b[31m┃\u001b[97;48;5;235m  \u001b[31mBuild\u001b[97m \u001b[90m·\u001b[97m \u001b[38;5;150mDeepSeek V4.1 Flash 1214 Free\u001b[97m \u001b[90mOpenCode\u001b[97m \u001b[90m·\u001b[97m \u001b[38;5;185;1mhigh\u001b[97;22m                                                              \u001b[48;5;233m  \u001b[40m                                          \r\n\u001b[48;5;233m  \u001b[31m╹\u001b[38;5;235m▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀\u001b[97m  \u001b[40m                                          \r\n\u001b[48;5;233m  \u001b[90m~/Downloads/kala/interview:main\u001b[97m                                            \u001b[90m155.3K (78%) · 99.7% cache\u001b[97m  \u001b[38;5;150mctrl+p \u001b[90mcommands\u001b[97m  \u001b[40m  \u001b[90m~/Downloads/kala/interview:main\u001b[97m         \r\n\u001b[48;5;233m                                                                                                                          \u001b[40m                                          \u001b[5A\u001b[159D\u001b[0m\u001b[?2004h\u001b[?1004h\u001b[?1003h"
+                  }
+                ],
+                "activeIndex": 0
+              },
+              "icon": "zap",
+              "title": "Terminal"
+            }
+          },
+          {
+            "id": "810b6cf7291990c9",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "gocomet/gocomet interview questions.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "gocomet interview questions"
+            }
           }
-        ]
+        ],
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -83,8 +118,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "da3d1368037f4a66",
@@ -207,12 +241,15 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "5441456c3f6049af",
+  "active": "810b6cf7291990c9",
   "lastOpenFiles": [
+    "oracle/oracle interview questions.md",
+    "gocomet/gocomet revision bank.md",
+    "gocomet/gocomet interview questions.md",
+    "gocomet",
     "Projects/TERRAIN.md",
     "List.md",
     "Projects/SMTG.md",
-    "oracle/oracle interview questions.md",
     "oracle/oracle revision bank.md",
     "fast/06-linked-lists.md",
     "fast/03-operating-systems.md",
@@ -240,14 +277,11 @@
     "short.md",
     "interviews/hsbc/hsbc-old.md",
     "interviews/hsbc/hsbc q bank.md",
-    "interviews/hsbc/hsbc exp.md",
     "interviews/hsbc",
-    "pendinganswers.md",
     "Pasted Image 20260924221811_169.png",
     "Pasted Image 20260924221343_020.png",
     "hegde/dbmsM.pdf",
     "Excalidraw",
-    "hegde/cnM.pdf",
-    "hegde/osM.pdf"
+    "hegde/cnM.pdf"
   ]
 }
