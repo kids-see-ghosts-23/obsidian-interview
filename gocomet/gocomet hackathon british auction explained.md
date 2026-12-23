@@ -2,7 +2,178 @@
 
 > **Assignment:** Build an RFQ (Request for Quotation) system with British Auction–style bidding.
 > **Duration:** 24 hours | **Team:** 2–4 members.
-> **What this file does:** explains each requirement in plain English, the exact extension logic with worked examples, data model/API suggestions, assumptions to document, and a 24h build/test plan.
+> **What this file does:** starts with the **database-schema-first approach + reference DDL (§0)**, then explains each requirement in plain English, the exact extension logic with worked examples, API/UI suggestions, assumptions to document, and a 24h build/test plan.
+
+---
+
+## 0. FIRST DELIVERABLE — Database schema: approach + reference schema
+
+> The hackathon starts with **database schema design** — do this before writing APIs or UI. Below is the schema-design approach, requirement→schema mapping, full reference DDL, invariants, indexes, and how to defend it.
+
+### 0.1 What the first deliverable should contain
+1. **ERD** (entities, relationships, cardinalities)
+2. **Runnable DDL** (tables, keys, constraints, indexes, seed/sample inserts)
+3. **Data dictionary** — table/column, type, nullability, meaning
+4. **Business-rule mapping** — which validation/invariant is enforced where (DB constraint vs service transaction)
+5. **Query/access-pattern mapping** — listing page, details page, leaderboard, activity log, bid insert
+6. **Assumptions** — boundary behavior, multiple bids per supplier, ranking tie-break
+7. **Concurrency/scaling note** — how bid submission stays correct when two bids arrive together
+
+### 0.2 Step-by-step schema design approach (schema first, UI later)
+
+1. **Read the requirements and list read/write paths first.**
+   - Writes: create RFQ, submit bid, extend auction (updates RFQ close + inserts extension log).
+   - Reads: auction listing (lowest bid, current close, forced close, status), details page (leaderboard/ranks, quote details, config, activity log).
+2. **Extract entities (nouns) → tables.**
+   - RFQ / auction configuration + timestamps → `rfqs`
+   - Quote submission / bid → `bids` (append-only history)
+   - Time extension log → `auction_extensions` (append-only audit)
+   - Supplier ranking (L1, L2, L3…), current lowest bid, auction status → **derived** (not stored) to avoid stale/contradictory data
+4. **Define relationships & cardinality.**
+   - One `rfq` → many `bids` (`rfq_id` FK)
+   - One `rfq` → many `auction_extensions` (`rfq_id` FK)
+   - One triggering `bid` → at most one actual extension (`bid_id` FK + UNIQUE)
+5. **Separate immutable vs mutable state.**
+   - Immutable after creation: `bid_start_at`, `initial_bid_close_at`, `forced_bid_close_at`, config (`X`, `Y`, trigger flags), `reference_id`.
+   - Mutable: `current_bid_close_at` (only ever increases, clamped at forced close), `updated_at`.
+   - Append-only: `bids`, `auction_extensions` (never update/delete history).
+6. **Choose keys & data types.**
+   - Surrogate PKs (`UUID` or `BIGINT`), natural business key `reference_id UNIQUE`.
+   - Timestamps: `TIMESTAMPTZ` (store UTC); dates like pickup/validity: `DATE`.
+   - Money/charges: `NUMERIC(14,2)` (or integer minor units) with `CHECK >= 0`; never float.
+   - Minutes: `INT` with `CHECK > 0`.
+   - Trigger settings: three booleans on `rfqs` — `trigger_on_bid`, `trigger_on_any_rank_change`, `trigger_on_l1_change`.
+7. **Translate validation rules into DB constraints (and service logic where cross-row).**
+   - DB `CHECK`s: `forced_bid_close_at > initial_bid_close_at`, `initial_bid_close_at > bid_start_at`, `current_bid_close_at BETWEEN initial_bid_close_at AND forced_bid_close_at`, charges >= 0, transit > 0, `total_price = freight + origin + destination`, X/Y > 0.
+   - Cross-row/transaction rules: bid only when active, lowering rule per supplier, ranking/trigger detection, extension clamp `min(currentClose + Y, forcedClose)` → enforce inside locked service transaction (row lock on `rfqs`).
+8. **Design indexes from the exact queries.**
+   - Listing: `rfqs` ordered/current close index; lowest bid derived with `bids` ranking index.
+   - Details leaderboard: `bids (rfq_id, total_price ASC, submitted_at ASC, id ASC)`.
+   - Per-supplier latest bid/revision check: `bids (rfq_id, carrier_name, submitted_at DESC)`.
+   - Extension/activity history: `auction_extensions (rfq_id, created_at)`.
+9. **Plan concurrency & integrity.**
+   - Submit bid transaction: `SELECT ... FROM rfqs WHERE id = ? FOR UPDATE` → validate active → snapshot old ranking → insert bid → compute new ranking/triggers → clamp/extend `rfqs.current_bid_close_at` → insert `auction_extensions` → commit.
+   - `UNIQUE(bid_id)` on extensions guarantees one +Y extension per bid event even if multiple triggers match.
+10. **Validate the schema before building features.**
+    - Run DDL; insert seed RFQs; test constraints reject invalid rows; run leaderboard/listing/activity queries; confirm indexes used (`EXPLAIN` for larger data); document assumptions.
+
+### 0.3 Requirement → schema mapping (how requirements land in tables)
+
+| Requirement | Stored in / derived from | Enforcement / note |
+|---|---|---|
+| RFQ creation fields + reference ID | `rfqs` (`name`, `reference_id UNIQUE`, `bid_start_at`, `initial_bid_close_at`, `current_bid_close_at`, `forced_bid_close_at`, `pickup_service_date`) | NOT NULL + CHECKs; `forced > initial close > start` |
+| British Auction config X, Y, triggers | `rfqs.trigger_window_minutes`, `extension_minutes`, `trigger_on_bid`, `trigger_on_any_rank_change`, `trigger_on_l1_change` | `CHECK > 0`; flags default true; config fixed per RFQ |
+| Quote submission fields | `bids` (`carrier_name`, `freight_charge`, `origin_charge`, `destination_charge`, `total_price`, `transit_time_days`, `validity_date`, `submitted_at`) | NOT NULL/CHECKs; total = sum of charges |
+| Forced close > close | `rfqs` | DB `CHECK (forced_bid_close_at > initial_bid_close_at)` |
+| Extension never crosses forced close | `rfqs.current_bid_close_at` + `auction_extensions` | Service computes `min(currentClose + Y, forcedClose)` under row lock; DB `CHECK current_bid_close_at <= forced_bid_close_at` |
+| Extension triggers & reasons | `auction_extensions` (`bid_id`, `old_close_at`, `new_close_at`, `trigger_types`, `reason`, `created_at`) | Append-only; one row per actual extension; unique per triggering bid |
+| Lowest bid / L1, L2, L3… | **Derived** from `bids` (latest/lowest bid per `carrier_name`) | Query-time ranking (`ROW_NUMBER()`); avoids stale stored rank |
+| Auction status Active/Closed/Force Closed | **Derived** from `now` vs `current_bid_close_at` / `forced_bid_close_at` | No status column to drift; compute on read/API |
+| Activity log (bids + extensions + reason) | Merge of `bids` + `auction_extensions` ordered by time | Or write a separate unified `activity_logs` table if preferred |
+
+**Why this schema is clean:** mutable state is minimal (`rfqs.current_bid_close_at`), history is append-only (`bids`, `auction_extensions`), and everything that can be derived (ranking, lowest bid, status, activity feed) is computed from source-of-truth rows.
+
+### 0.4 ERD
+
+```mermaid
+erDiagram
+    RFQS ||--o{ BIDS : "receives (1:N)"
+    RFQS ||--o{ AUCTION_EXTENSIONS : "logs (1:N)"
+    BIDS ||--o| AUCTION_EXTENSIONS : "triggers (0..1)"
+```
+
+### 0.5 Reference PostgreSQL DDL (complete first deliverable)
+
+```sql
+-- Use UUID PKs (or BIGINT identity if preferred). For SQLite/MySQL keep same
+-- columns/constraints and adapt UUID/timestamptz types. All timestamps stored in UTC.
+
+CREATE TABLE rfqs (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  reference_id TEXT NOT NULL UNIQUE,
+  bid_start_at TIMESTAMPTZ NOT NULL,
+  initial_bid_close_at TIMESTAMPTZ NOT NULL,   -- original close (never mutated)
+  current_bid_close_at TIMESTAMPTZ NOT NULL,   -- mutable; extended by Y? updated in transaction
+  forced_bid_close_at TIMESTAMPTZ NOT NULL,    -- hard cap (never crossed)
+  pickup_service_date DATE NOT NULL,
+  trigger_window_minutes INT NOT NULL CHECK (trigger_window_minutes > 0),
+  extension_minutes INT NOT NULL CHECK (extension_minutes > 0),
+  trigger_on_bid BOOLEAN NOT NULL DEFAULT TRUE,
+  trigger_on_any_rank_change BOOLEAN NOT NULL DEFAULT TRUE,
+  trigger_on_l1_change BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (initial_bid_close_at > bid_start_at),
+  CHECK (forced_bid_close_at > initial_bid_close_at),
+  CHECK (current_bid_close_at >= initial_bid_close_at),
+  CHECK (current_bid_close_at <= forced_bid_close_at)
+);
+CREATE INDEX rfqs_current_close_idx ON rfqs (current_bid_close_at);
+CREATE INDEX rfqs_created_idx ON rfqs (created_at DESC);
+
+CREATE TABLE bids (
+  id UUID PRIMARY KEY,
+  rfq_id UUID NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
+  carrier_name TEXT NOT NULL CHECK (length(trim(carrier_name)) > 0),
+  freight_charge NUMERIC(14,2) NOT NULL CHECK (freight_charge >= 0),
+  origin_charge NUMERIC(14,2) NOT NULL CHECK (origin_charge >= 0),
+  destination_charge NUMERIC(14,2) NOT NULL CHECK (destination_charge >= 0),
+  total_price NUMERIC(14,2) NOT NULL CHECK (total_price >= 0),
+  transit_time_days INT NOT NULL CHECK (transit_time_days > 0),
+  validity_date DATE NOT NULL,
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (total_price = freight_charge + origin_charge + destination_charge)
+);
+-- per-supplier latest bid / revision check:
+CREATE INDEX bids_rfq_supplier_latest_idx
+  ON bids (rfq_id, carrier_name, submitted_at DESC, id DESC);
+-- leaderboard / ranking order (tie-break earlier bid, then id):
+CREATE INDEX bids_rfq_total_idx
+  ON bids (rfq_id, total_price ASC, submitted_at ASC, id ASC);
+-- timeline / activity order:
+CREATE INDEX bids_rfq_submitted_idx ON bids (rfq_id, submitted_at, id);
+
+CREATE TABLE auction_extensions (
+  id UUID PRIMARY KEY,
+  rfq_id UUID NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
+  bid_id UUID NOT NULL UNIQUE REFERENCES bids(id),  -- at most one extension per bid event
+  old_close_at TIMESTAMPTZ NOT NULL,
+  new_close_at TIMESTAMPTZ NOT NULL,
+  trigger_types TEXT NOT NULL,   -- e.g. 'BID_RECEIVED,ANY_RANK_CHANGE,L1_CHANGE'
+  reason TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (new_close_at > old_close_at)
+);
+CREATE INDEX auction_extensions_rfq_idx
+  ON auction_extensions (rfq_id, created_at, id);
+```
+
+**Optional unified activity feed** (if you prefer one table instead of merging `bids` + `auction_extensions`): add `activity_logs(id, rfq_id, type CHECK IN ('BID_SUBMITTED','AUCTION_EXTENDED'), bid_id, old_close_at, new_close_at, reason, metadata JSONB, created_at)` — but keep `bids`/`auction_extensions` as source of truth.
+
+### 0.6 30-second schema defence (say this when asked why the schema looks like this)
+
+> "Three tables: `rfqs` stores the RFQ fields, auction config, immutable initial/forced close times, and the single mutable value `current_bid_close_at`. `bids` is append-only quote history with charges/transit/validity and a CHECK that total equals the sum of charges. `auction_extensions` is append-only extension history with old/new close, trigger types, reason, and a unique `bid_id` enforcing at most one +Y per bid. Rank/L1/status are **derived** at read time so they can't drift out of sync. All hard validation rules are DB CHECKs; extension clamping, active-window check, ranking comparison and the update happen in one transaction holding a `FOR UPDATE` lock on the RFQ row."
+
+### 0.7 Schema validation checklist (run before UI/backend work)
+
+- [ ] DDL runs cleanly on fresh DB (add seed RFQ + bids + one extension).
+- [ ] Insert RFQ with `forced_bid_close_at <= initial_bid_close_at` → rejected.
+- [ ] Insert RFQ with `current_bid_close_at > forced_bid_close_at` → rejected.
+- [ ] Insert bid with negative charge / zero transit / wrong total → rejected.
+- [ ] Insert duplicate `reference_id` → rejected.
+- [ ] Insert second extension for same `bid_id` → rejected by UNIQUE.
+- [ ] Leaderboard query returns L1, L2, L3 with correct tie-break.
+- [ ] Listing query returns current lowest bid, current close, forced close, computed status.
+- [ ] Activity query returns bids + extensions chronologically with old→new close and reason.
+- [ ] Two concurrent bids: row lock serializes; each bid evaluated against latest `current_bid_close_at`.
+
+### 0.8 Scaling note (if asked "is this schema ready for large scale?")
+
+- Core design is OLTP-clean: normalized entities, append-only history, derived ranking/status, FK + CHECK integrity, composite indexes matching queries.
+- For very high volume: partition `bids` / `auction_extensions` by time or `rfq_id` hash; archive old RFQs/bids; read replicas for listing/reporting; keep writes on primary. Row lock is per RFQ, so different auctions proceed in parallel; only bids within the same RFQ serialize (which is exactly what correctness needs).
+- Don't add Redis/Neo4j/sharding in the 24h MVP — mention them as next-step scaling tools only if the design/requirements ask.
 
 ---
 
