@@ -83,31 +83,39 @@ https://leetcode.com/problems/word-search/
 
 ```python
 class Solution:
-    def exist(self, board: List[List[str]], word: str) -> bool:
-        R, C = len(board), len(board[0])
+    def exist(self, board: list[list[str]], word: str) -> bool:
+        rows, cols = len(board), len(board[0])
 
-        def dfs(r: int, c: int, i: int) -> bool:
-            if i == len(word):
+        def dfs(r, c, k):
+            if k == len(word):
                 return True
-            if r < 0 or r >= R or c < 0 or c >= C or board[r][c] != word[i]:
+            if (
+                r < 0 or r >= rows or
+                c < 0 or c >= cols or
+                board[r][c] != word[k]
+            ):
                 return False
             ch = board[r][c]
-            board[r][c] = "#"  # mark visited, avoids separate set
-            found = (dfs(r + 1, c, i + 1) or dfs(r - 1, c, i + 1) or
-                     dfs(r, c + 1, i + 1) or dfs(r, c - 1, i + 1))
-            board[r][c] = ch  # backtrack
+            board[r][c] = "#"
+            found = (
+                dfs(r + 1, c, k + 1) or
+                dfs(r - 1, c, k + 1) or
+                dfs(r, c + 1, k + 1) or
+                dfs(r, c - 1, k + 1)
+            )
+            board[r][c] = ch
             return found
 
-        for r in range(R):
-            for c in range(C):
-                if dfs(r, c, 0):
+        for r in range(rows):
+            for c in range(cols):
+                if board[r][c] == word[0] and dfs(r, c, 0):
                     return True
         return False
 ```
 
 - **Time:** O(R * C * 4^L) worst case (L = word length) | **Space:** O(L) recursion
-- **Idea:** Try every cell as start; DFS in 4 directions; temporarily mark `#` so a path doesn't reuse a cell.
-- **Edge cases:** word longer than cells, single cell, first-char mismatch.
+- **Idea:** Try cells matching `word[0]` as start; DFS in 4 directions matching `word[k]`; temporarily mark `#` so a path doesn't reuse a cell, restore on backtrack.
+- **Edge cases:** word longer than cells, single cell, first-char mismatch (skipped by the `board[r][c] == word[0]` pre-check).
 
 ---
 
