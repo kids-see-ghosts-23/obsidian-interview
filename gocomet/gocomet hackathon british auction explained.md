@@ -393,74 +393,90 @@ The prompt leaves a few details open; choose simple rules, implement consistentl
 
 ---
 
-## 5. Suggested data model (minimal, hackathon-friendly)
+## 5. Schema implementation notes — ranking, lowest bid & activity feed
 
-### 5.1 ERD
+> Full schema, ERD, constraints and DDL are in **§0** (schema-first deliverable). This section is only the query/implementation detail for the pages.
 
-```mermaid
-erDiagram
-    RFQS ||--o{ BIDS : receives
-    RFQS ||--o{ AUCTION_EXTENSIONS : logs
-    BIDS ||--o| AUCTION_EXTENSIONS : triggers
-```
+### 5.1 Current supplier bid / leaderboard query (PostgreSQL)
 
-### 5.2 Tables (PostgreSQL example — adapt to SQLite/MySQL/ORM)
+Rules from §4: keep all bids as history; each supplier's **current** bid = latest bid (must be lower than their previous bid by service rule). Rank suppliers by total ascending, tie-break earlier bid time, then id:
 
 ```sql
-CREATE TABLE rfqs (
-  id UUID PRIMARY KEY,
-  name TEXT NOT NULL,
-  reference_id TEXT NOT NULL UNIQUE,
-  bid_start_at TIMESTAMPTZ NOT NULL,
-  initial_bid_close_at TIMESTAMPTZ NOT NULL,   -- original close (for reference/UI)
-  current_bid_close_at TIMESTAMPTZ NOT NULL,   -- mutable; updated on extension
-  forced_bid_close_at TIMESTAMPTZ NOT NULL,
-  pickup_service_date DATE NOT NULL,
-  trigger_window_minutes INT NOT NULL CHECK (trigger_window_minutes > 0),
-  extension_minutes INT NOT NULL CHECK (extension_minutes > 0),
-  trigger_on_bid BOOLEAN NOT NULL DEFAULT TRUE,
-  trigger_on_any_rank_change BOOLEAN NOT NULL DEFAULT TRUE,
-  trigger_on_l1_change BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (initial_bid_close_at > bid_start_at),
-  CHECK (forced_bid_close_at > initial_bid_close_at),
-  CHECK (current_bid_close_at <= forced_bid_close_at)
-);
-
-CREATE TABLE bids (
-  id UUID PRIMARY KEY,
-  rfq_id UUID NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
-  carrier_name TEXT NOT NULL,
-  freight_charge NUMERIC(14,2) NOT NULL CHECK (freight_charge >= 0),
-  origin_charge NUMERIC(14,2) NOT NULL CHECK (origin_charge >= 0),
-  destination_charge NUMERIC(14,2) NOT NULL CHECK (destination_charge >= 0),
-  total_price NUMERIC(14,2) NOT NULL CHECK (total_price >= 0),
-  transit_time_days INT NOT NULL CHECK (transit_time_days > 0),
-  validity_date DATE NOT NULL,
-  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX bids_rfq_submitted_idx ON bids (rfq_id, submitted_at);
-CREATE INDEX bids_rfq_total_idx ON bids (rfq_id, total_price, submitted_at, id);
-
-CREATE TABLE auction_extensions (
-  id UUID PRIMARY KEY,
-  rfq_id UUID NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
-  bid_id UUID REFERENCES bids(id),
-  old_close_at TIMESTAMPTZ NOT NULL,
-  new_close_at TIMESTAMPTZ NOT NULL,
-  trigger_types TEXT NOT NULL,   -- e.g. 'BID_RECEIVED,ANY_RANK_CHANGE,L1_CHANGE'
-  reason TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (new_close_at > old_close_at)
-);
-CREATE INDEX auction_extensions_rfq_idx ON auction_extensions (rfq_id, created_at);
+WITH current_bids AS (
+  SELECT DISTINCT ON (carrier_name)
+    id, carrier_name, total_price, freight_charge, origin_charge,
+    destination_charge, transit_time_days, validity_date, submitted_at
+  FROM bids
+  WHERE rfq_id = $1
+  ORDER BY carrier_name, submitted_at DESC, id DESC
+)
+SELECT
+  ROW_NUMBER() OVER (ORDER BY total_price ASC, submitted_at ASC, id ASC) AS rank,
+  id, carrier_name, total_price, freight_charge, origin_charge,
+  destination_charge, transit_time_days, validity_date, submitted_at
+FROM current_bids
+ORDER BY rank;
 ```
 
-**Activity log feed** = merge `bids` (BID_SUBMITTED entries) + `auction_extensions` (AUCTION_EXTENDED entries with old close → new close, trigger types, reason), ordered by timestamp. (Or write both into one `activity_logs` table if you prefer a single query.)
+- `rank = 1` is **L1** (lowest). Tie on `total_price` → earlier `submitted_at` ranks higher, then `id`.
+- If you allow a supplier to submit any price without a lowering rule, replace the `DISTINCT ON` pick with each supplier's **lowest** bid (and its earliest timestamp) — document the choice.
+- `bids_rfq_total_idx` serves the final ordering; `bids_rfq_supplier_latest_idx` serves the per-supplier latest lookup.
 
-**Ranking** can be computed on the fly from bids (small hackathon data), or stored as a view/query using `ROW_NUMBER() OVER (PARTITION BY ... ORDER BY total_price ASC, submitted_at ASC, id ASC)`. Use each supplier's latest/lowest bid per rules in §4.
+### 5.2 Listing page query (lowest bid + close times)
+
+```sql
+SELECT
+  r.id, r.name, r.reference_id,
+  r.current_bid_close_at, r.forced_bid_close_at,
+  l1.carrier_name AS lowest_supplier,
+  l1.total_price  AS lowest_bid,
+  CASE
+    WHEN now() >= r.current_bid_close_at
+         AND r.current_bid_close_at >= r.forced_bid_close_at THEN 'FORCE_CLOSED'
+    WHEN now() >= r.current_bid_close_at THEN 'CLOSED'
+    WHEN now() < r.bid_start_at THEN 'UPCOMING'
+    ELSE 'ACTIVE'
+  END AS status
+FROM rfqs r
+LEFT JOIN LATERAL (
+  SELECT b.carrier_name, b.total_price
+  FROM bids b
+  WHERE b.rfq_id = r.id
+  ORDER BY b.total_price ASC, b.submitted_at ASC, b.id ASC
+  LIMIT 1
+) l1 ON TRUE
+ORDER BY r.created_at DESC;
+```
+*(If applying the per-supplier latest rule strictly, L1 = first row of the §5.1 ranked CTE; for hackathon data either is equivalent when bids strictly lower. For large data, precompute a current-bids view/summary table.)*
+
+### 5.3 Activity log feed (bids + extensions, chronological)
+
+```sql
+SELECT 'BID_SUBMITTED' AS type, b.submitted_at AS created_at,
+       b.id AS bid_id, b.carrier_name,
+       b.total_price, NULL::timestamptz AS old_close_at,
+       NULL::timestamptz AS new_close_at, NULL::text AS reason
+FROM bids b
+WHERE b.rfq_id = $1
+
+UNION ALL
+
+SELECT 'AUCTION_EXTENDED', e.created_at, e.bid_id,
+       NULL, NULL, e.old_close_at, e.new_close_at,
+       e.reason || ' [' || e.trigger_types || ']'
+FROM auction_extensions e
+WHERE e.rfq_id = $1
+
+ORDER BY created_at, bid_id NULLS LAST;
+```
+
+- Extension rows always have `new_close_at > old_close_at`; reason/trigger_types explain which trigger fired.
+- If an extension attempt is capped at forced close (no time added), don't insert into `auction_extensions` (check constraint requires actual increase). If you want it visible, log it in an optional `activity_logs` table with type `EXTENSION_CAPPED` — but keep `auction_extensions` as actual extensions only.
+
+### 5.4 Ranking storage trade-off (defendable point)
+- **Derived ranking (recommended):** query-time `ROW_NUMBER()`, no rank columns to keep in sync, impossible for rank and bids to disagree; cost is a sort per read (small per RFQ; index helps).
+- **Stored rank:** fast reads on huge data but requires updating every affected supplier's rank on each bid; race-prone; needs transaction/locking and rebuild job. For this hackathon, derive; at large scale, cache/read-model it (materialized view/Redis) if measured. 
+
 
 ---
 
