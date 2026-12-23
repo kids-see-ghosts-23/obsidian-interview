@@ -338,3 +338,205 @@ class Solution:
 | 12 | Largest Rectangle in Histogram | Monotonic stack | O(n) | O(n) |
 
 **One-line interview habit for every problem:** state brute force -> optimize -> complexity -> edge cases -> dry run on 1 small example.
+
+---
+
+## 13. Subarray Questions (reported in DSA round — quick practice set)
+
+> Reported: GoComet DSA round included **subarray questions** (exact list not published). Below are the standard subarray patterns/questions to cover — **existing Maximum Subarray (Kadane's) is §11 above**.
+
+### 13.1 Subarray Sum Equals K (LeetCode 560)
+https://leetcode.com/problems/subarray-sum-equals-k/
+
+**Pattern:** Prefix sum + frequency hash map
+
+```python
+class Solution:
+    def subarraySum(self, nums: list[int], k: int) -> int:
+        freq = {0: 1}      # prefix sum 0 seen once before start
+        prefix = ans = 0
+        for x in nums:
+            prefix += x
+            ans += freq.get(prefix - k, 0)
+            freq[prefix] = freq.get(prefix, 0) + 1
+        return ans
+```
+
+- **Time:** O(n) | **Space:** O(n)
+- **Idea:** If `prefix[j] - prefix[i] == k`, subarray `i+1..j` sums to `k`; count how many earlier prefixes equal `prefix - k`.
+- **Edge cases:** negative numbers, zeros, `k = 0`, `[0,0] k=0 -> 3`.
+
+---
+
+### 13.2 Continuous Subarray Sum (LeetCode 523)
+https://leetcode.com/problems/continuous-subarray-sum/
+
+**Pattern:** Prefix sum modulo K + earliest index hash map (subarray length >= 2)
+
+```python
+class Solution:
+    def checkSubarraySum(self, nums: list[int], k: int) -> bool:
+        first = {0: -1}
+        prefix = 0
+        for i, x in enumerate(nums):
+            prefix = (prefix + x) % k
+            if prefix in first:
+                if i - first[prefix] >= 2:
+                    return True
+            else:
+                first[prefix] = i
+        return False
+```
+
+- **Time:** O(n) | **Space:** O(min(n, k))
+- **Idea:** If two prefix sums leave the same remainder mod `k`, the segment between them is a multiple of `k`; keep earliest index to maximize length and require at least 2 elements.
+- **Edge cases:** `k = 1`, `[0, 0] -> True`, `[1, 2] k=3 -> True`, `[1]` alone false (length 1). Handles `0` and negative sums with `% k`.
+- **Note:** LC constraints `k > 0`; for general k use `abs(k)`.
+
+---
+
+### 13.3 Subarray Sums Divisible by K (LeetCode 974)
+https://leetcode.com/problems/subarray-sums-divisible-by-k/
+
+**Pattern:** Prefix sum modulo K + frequency map (count, negatives allowed)
+
+```python
+class Solution:
+    def subarraysDivByK(self, nums: list[int], k: int) -> int:
+        freq = {0: 1}
+        prefix = ans = 0
+        for x in nums:
+            prefix = (prefix + x) % k
+            ans += freq.get(prefix, 0)
+            freq[prefix] = freq.get(prefix, 0) + 1
+        return ans
+```
+
+- **Time:** O(n) | **Space:** O(min(n, k))
+- **Idea:** Since `prefix` is normalized mod `k`, any earlier prefix with the same remainder gives a subarray sum divisible by `k`.
+- **Edge cases:** `[4,5,0] k=5 -> 3`? `[4,5,0]`: prefixes 4,4,4 → subarrays [5]? wait sum 5, [5,0] 5, [4,5,0]=9 divisible by? 9 mod5=4 not. Let's not include questionable example; say test negatives like `[-1, 1] k=1` → 3 subarrays all divisible by 1. Keep general.
+- **Note:** Python's `%` with positive `k` returns non-negative remainder, so negative sums work without adjustment.
+
+---
+
+### 13.4 Longest Subarray with Sum K (GeeksforGeeks)
+https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1
+
+**Pattern:** Prefix sum + earliest index hash map (works for negatives too)
+
+```python
+class Solution:
+    # GFG signature may be lenOfLongSubarr(self, arr, n, k) — adapt method name/args.
+    def longestSubarray(self, arr: list[int], k: int) -> int:
+        first = {0: -1}
+        prefix = best = 0
+        for i, x in enumerate(arr):
+            prefix += x
+            if prefix - k in first:
+                best = max(best, i - first[prefix - k])
+            if prefix not in first:
+                first[prefix] = i
+        return best
+```
+
+- **Time:** O(n) | **Space:** O(n)
+- **Idea:** Store earliest index for each prefix sum; when `prefix - k` was seen at index `j`, subarray `j+1..i` has sum `k`; don't overwrite earliest index.
+- **Edge cases:** negatives/zeros, `k = 0`, answer 0 if none.
+- **Alternative:** if all numbers are positive, sliding window gives O(n) time O(1) space (shrink when sum > k).
+
+---
+
+### 13.5 Maximum Product Subarray (LeetCode 152)
+https://leetcode.com/problems/maximum-product-subarray/
+
+**Pattern:** Running min/max ending at current index (negative flips max/min)
+
+```python
+class Solution:
+    def maxProduct(self, nums: list[int]) -> int:
+        cur_max = cur_min = best = nums[0]
+        for x in nums[1:]:
+            if x < 0:
+                cur_max, cur_min = cur_min, cur_max
+            cur_max = max(x, cur_max * x)
+            cur_min = min(x, cur_min * x)
+            best = max(best, cur_max)
+        return best
+```
+
+- **Time:** O(n) | **Space:** O(1)
+- **Idea:** A negative number turns the smallest product into the largest; track both min and max product ending at current position.
+- **Edge cases:** all negative `[-2, -3] -> 6`, zeros `[-2,0,-1] -> 0`, single element.
+
+---
+
+### 13.6 Minimum Size Subarray Sum (LeetCode 209)
+https://leetcode.com/problems/minimum-size-subarray-sum/
+
+**Pattern:** Variable sliding window (only for positive numbers)
+
+```python
+class Solution:
+    def minSubArrayLen(self, target: int, nums: list[int]) -> int:
+        left = total = 0
+        best = len(nums) + 1
+        for right, x in enumerate(nums):
+            total += x
+            while total >= target:
+                best = min(best, right - left + 1)
+                total -= nums[left]
+                left += 1
+        return 0 if best == len(nums) + 1 else best
+```
+
+- **Time:** O(n) | **Space:** O(1)
+- **Idea:** Expand `right`, then shrink `left` while sum >= target, recording shortest window.
+- **Edge cases:** no valid subarray -> 0, single element meets target, all positive constraint.
+- **Note:** If negatives allowed, sliding window breaks -> use prefix sums + binary search/monotonic deque.
+
+---
+
+### 13.7 Contiguous Array / Longest Subarray with Equal 0s and 1s (LeetCode 525)
+https://leetcode.com/problems/contiguous-array/
+
+**Pattern:** Prefix balance (+1 for 1, -1 for 0) + earliest index map
+
+```python
+class Solution:
+    def findMaxLength(self, nums: list[int]) -> int:
+        first = {0: -1}
+        balance = best = 0
+        for i, x in enumerate(nums):
+            balance += 1 if x == 1 else -1
+            if balance in first:
+                best = max(best, i - first[balance])
+            else:
+                first[balance] = i
+        return best
+```
+
+- **Time:** O(n) | **Space:** O(n)
+- **Idea:** Equal 0s and 1s ⇔ prefix balance repeats; earliest index of each balance gives longest span.
+- **Edge cases:** all 0s/all 1s -> 0; empty / single element -> 0.
+
+---
+
+### 13.8 Subarray pattern cheat sheet
+
+| # | Problem | Trigger / Pattern | Time | Space |
+|---|---|---|---|---|
+| — | Maximum Subarray (LC 53, §11) | Kadane's running sum / DP | O(n) | O(1) |
+| 1 | Subarray Sum Equals K (LC 560) | Prefix sum + frequency map | O(n) | O(n) |
+| 2 | Continuous Subarray Sum (LC 523) | Prefix mod K + earliest index, length >= 2 | O(n) | O(min(n,k)) |
+| 3 | Subarray Sums Divisible by K (LC 974) | Prefix mod K + frequency map | O(n) | O(min(n,k)) |
+| 4 | Longest Subarray with Sum K (GFG) | Prefix sum + earliest index map | O(n) | O(n) |
+| 5 | Maximum Product Subarray (LC 152) | Track min/max product ending here | O(n) | O(1) |
+| 6 | Minimum Size Subarray Sum (LC 209) | Sliding window (positives only) | O(n) | O(1) |
+| 7 | Contiguous Array / equal 0 & 1 (LC 525) | Prefix balance + earliest index | O(n) | O(n) |
+
+**Decision rule in interview:**
+- Need count of subarrays with sum/XOR/divisibility condition → **prefix + hash map**.
+- Need longest/shortest subarray with sum = K and negatives allowed → **prefix sum + earliest index** (shortest → latest index).
+- All numbers positive and need min length / at most condition → **sliding window**.
+- Need best sum/product contiguous → **Kadane's / min-max DP**.
+
