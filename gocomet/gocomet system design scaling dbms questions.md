@@ -451,4 +451,228 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;              -- measure plan before/after
 - `NULL` semantics: `NULL = NULL` is unknown; use `IS NULL`; `COUNT(col)` skips NULLs; `COALESCE`; `NOT IN` with NULL returns no rows → use `NOT EXISTS`.
 - Soft delete (`deleted_at`): preserves audit/history, but every query must filter and unique constraints need partial indexes (`UNIQUE (email) WHERE deleted_at IS NULL`).
 
+### 5.9 Replication (read scaling + high availability)
+- **Primary → replica(s)** streaming WAL (physical replication) or logical replication per table.
+- **Asynchronous** (default): commit returns before replica receives → **replication lag** → stale reads. **Synchronous**: primary waits for replica ack → lower durability risk, higher write latency.
+- Use cases: read replicas for dashboards/lists/reporting; failover standby for HA; cross-region replica for DR/local reads.
+- **Read-your-writes problem:** user writes then immediately reads from a lagging replica and doesn't see the change. Fixes: route that read to primary; sticky primary for a short window; track LSN/write timestamp and wait for replica to catch up; client passes last-seen version; for critical flows (bid accepted → show leaderboard) read from primary or compute from the write response.
+- **Replication ≠ backup:** backups/PITR (point-in-time recovery) still needed; test restore. Failover needs orchestration (Patroni/managed service) and app reconnect logic.
+- Replication does **not** scale writes — all writes still hit the primary.
+
+### 5.10 Partitioning vs sharding
+| | Partitioning | Sharding |
+|---|---|---|
+| What | Split a large table into smaller pieces (usually within one DB instance) | Split data across multiple independent DB instances/nodes |
+| Types | RANGE (time), LIST (region/status), HASH (tenant_id) | Hash/range/list/directory-based; consistent hashing with virtual buckets |
+| Benefits | Smaller indexes, partition pruning, easy archive/drop of old partitions, parallel maintenance/vacuum | Scales storage + write throughput beyond one node; isolation/fault containment |
+| Cost | Queries must include partition key to prune; more planning/migration work | Cross-shard joins/transactions become hard; resharding; distributed IDs; routing layer; rebalancing/hot shards |
+| When | Time-series/events/audit/logs growing large | Single primary exhausted (write QPS/storage) even after indexing, caching, replicas, partitioning |
+
+- PostgreSQL declarative partitioning:
+```sql
+CREATE TABLE shipment_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY,
+  shipment_id UUID NOT NULL,
+  event_time TIMESTAMPTZ NOT NULL,
+  payload JSONB NOT NULL,
+  PRIMARY KEY (id, event_time)
+) PARTITION BY RANGE (event_time);
+
+CREATE TABLE shipment_events_2026_12 PARTITION OF shipment_events
+  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
+```
+  Note: the partition key must be part of the primary key/unique constraints. Archive = detach/drop old partition (fast, avoids huge DELETE + vacuum).
+- **Shard key** criteria: high cardinality, evenly distributed, present in most queries/transactions, stable (never changes), aligns with isolation boundaries → typically `tenant_id/company_id` (multi-tenant SaaS) or `user_id`/`rfq_id`. `created_at` alone often causes hot recent-shard; hash of tenant avoids range hotspots.
+- Cross-shard queries: scatter-gather or precomputed aggregates; cross-shard transactions need 2PC/Saga or avoid by sharding by tenant so a transaction stays within one shard. Global unique IDs: Snowflake/UUIDv7/sequence-with-offset; directory table for code → shard routing (e.g. URL shortener).
+- **Neo4j / search index / cache** are read models — PostgreSQL remains source of truth; sync via outbox/CDC; accept eventual consistency and idempotent replay.
+
+### 5.11 Live data migration / changing existing data structure (reported)
+> **Reported question (RogueWorkers 2026):** "If you had to change the data structure of existing data, how would you migrate the previous data and handle data flowing in during migration?"
+
+**Expand → migrate → contract (zero/low downtime):**
+1. **Expand:** add new column/table/index alongside old (nullable/defaulted, backward-compatible); deploy code that still reads old.
+2. **Dual-write:** new writes write both old and new representations in the **same transaction** (or write to old + outbox → async projector to new); ensure any live event generated during migration is captured.
+3. **Backfill:** copy historical rows in idempotent, rate-limited batches with a checkpoint: `WHERE id > :last AND migrated = false ORDER BY id LIMIT 5000` (or by PK ranges/updated_at). Can pause/resume; monitor lag/load; run on replicas/low traffic; use `UPDATE ... WHERE ...` in small transactions.
+4. **Verify:** row counts, checksums, dual-read shadow comparison (read both, log mismatches, return old until confident).
+5. **Switch reads:** feature flag/canary percentage; keep old path for instant rollback.
+6. **Contract:** after soak/retention, stop writing old; drop old column/table in a later deploy. Use online DDL techniques:
+   - `ALTER TABLE ... ADD COLUMN` nullable/defaulted is fast (PG 11+ constant default is metadata-only);
+   - create indexes `CONCURRENTLY`;
+   - add constraint `NOT VALID`, then `VALIDATE CONSTRAINT` (less blocking than validating all rows at once);
+   - avoid long `ACCESS EXCLUSIVE` locks; set `lock_timeout` for migrations.
+7. **Rollback plan + monitoring:** backfill progress, mismatch count, error rate, lag; feature flags to flip back; don't delete old data until confidence window passes.
+8. **Distributed context:** exactly-once is impossible with at-least-once queues → idempotent writers using unique keys/upsert; outbox for reliable event publishing; version the schema/events.
+
+### 5.12 SQL query bank (must be able to write by hand)
+Assume `employees(id, name, dept_id, manager_id, salary)`, `departments(dept_id, dept_name)`, `users(id, name, email)`, `orders(id, user_id, created_at)`.
+
+**Joins & self join**
+```sql
+-- employee + department
+SELECT e.name, d.dept_name
+FROM employees e
+JOIN departments d ON d.dept_id = e.dept_id;
+
+-- employees earning more than their manager (self join)
+SELECT e.name, e.salary, m.name AS manager, m.salary AS mgr_salary
+FROM employees e
+JOIN employees m ON m.id = e.manager_id
+WHERE e.salary > m.salary;
+
+-- employees per department, only departments with > 3 employees, highest first
+SELECT d.dept_name, COUNT(*) AS headcount
+FROM employees e JOIN departments d ON d.dept_id = e.dept_id
+GROUP BY d.dept_name
+HAVING COUNT(*) > 3
+ORDER BY headcount DESC;
+
+-- users with no orders (anti-join; safer than NOT IN with NULLs)
+SELECT u.id, u.name
+FROM users u
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id);
+```
+
+**Top-N / ranking**
+```sql
+-- 2nd highest salary (NULL if no 2nd)
+SELECT MAX(salary) FROM employees
+WHERE salary < (SELECT MAX(salary) FROM employees);
+
+-- Nth highest distinct salary (e.g. 3rd)
+SELECT salary FROM (
+  SELECT DISTINCT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk
+  FROM employees
+) t WHERE rnk = 3;
+
+-- top 2 salaries per department (keep ties: DENSE_RANK; exactly 2 rows: ROW_NUMBER)
+SELECT * FROM (
+  SELECT e.*, d.dept_name,
+         DENSE_RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) AS rnk
+  FROM employees e JOIN departments d ON d.dept_id = e.dept_id
+) t WHERE rnk <= 2;
+
+-- running total of payments
+SELECT id, amount,
+       SUM(amount) OVER (ORDER BY paid_at, id) AS running_total
+FROM payments;
+```
+
+**Duplicates, gaps, aggregates**
+```sql
+-- find duplicate emails
+SELECT email, COUNT(*) AS cnt FROM users GROUP BY email HAVING COUNT(*) > 1;
+
+-- delete duplicates keeping the lowest id (Postgres)
+DELETE FROM users u
+USING users d
+WHERE u.email = d.email AND u.id > d.id;
+
+-- employees earning above their department average
+SELECT e.name, e.salary, e.dept_id
+FROM employees e
+WHERE e.salary > (
+  SELECT AVG(x.salary) FROM employees x WHERE x.dept_id = e.dept_id
+);
+
+-- conditional aggregation
+SELECT dept_id,
+       COUNT(*) AS total,
+       COUNT(*) FILTER (WHERE salary > 100000) AS high_earners
+FROM employees GROUP BY dept_id;
+
+-- gaps of more than 1 in order ids
+SELECT id + 1 AS gap_start, next_id - 1 AS gap_end
+FROM (SELECT id, LEAD(id) OVER (ORDER BY id) AS next_id FROM orders) t
+WHERE next_id > id + 1;
+
+-- seats with 3+ consecutive ids
+SELECT MIN(id) AS start_id, MAX(id) AS end_id, COUNT(*) AS length
+FROM (SELECT id, id - ROW_NUMBER() OVER (ORDER BY id) AS grp FROM seats) t
+GROUP BY grp HAVING COUNT(*) >= 3;
+```
+
+**Intervals**
+```sql
+-- pairs of overlapping intervals per user (a.id < b.id counts each pair once)
+SELECT a.user_id, COUNT(*) AS overlapping_pairs
+FROM bookings a
+JOIN bookings b
+  ON a.user_id = b.user_id
+ AND a.id < b.id
+ AND a.start_date <= b.end_date
+ AND b.start_date <= a.end_date
+GROUP BY a.user_id;
+```
+For "count for each interval how many others overlap", self-join without `a.id < b.id` and `GROUP BY a.id`. State which question you're answering.
+
+**Upsert / pagination / locking**
+```sql
+-- upsert counter
+INSERT INTO counters (key, value) VALUES (:key, 1)
+ON CONFLICT (key) DO UPDATE SET value = counters.value + 1;
+
+-- keyset page
+SELECT id, name, created_at FROM users
+WHERE (created_at, id) < (:last_created_at, :last_id)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+
+-- claim jobs safely (Postgres)
+SELECT id FROM jobs
+WHERE status = 'PENDING'
+ORDER BY created_at
+LIMIT 10
+FOR UPDATE SKIP LOCKED;
+```
+
+**Optimisation talking points for any query:** largest table, filter selectivity, indexed join keys, avoid `SELECT *`, avoid `DISTINCT` to hide wrong joins, avoid functions on indexed columns, `EXISTS` vs `IN`, check `EXPLAIN (ANALYZE, BUFFERS)`.
+
+### 5.13 DBMS rapid-fire (one-line answers)
+| Question | Answer |
+|---|---|
+| DELETE vs TRUNCATE vs DROP | DELETE: row-by-row, WHERE allowed, triggers, rollback-able, slower; TRUNCATE: deallocates all rows fast, no WHERE, resets identity optionally, typically needs table lock; DROP: removes table structure + data |
+| WHERE vs HAVING | WHERE filters rows before grouping; HAVING filters groups after GROUP BY (aggregates) |
+| UNION vs UNION ALL | UNION removes duplicates (sort/hash cost); UNION ALL keeps all → use unless dedupe needed |
+| INNER vs LEFT JOIN | Inner = matches only; LEFT = all left rows + NULLs where no match |
+| EXISTS vs IN | EXISTS stops at first match and handles NULLs safely; IN builds a list (fine for small static lists) but `NOT IN` with NULL yields no rows |
+| PK vs UNIQUE | PK = non-null unique identifier, one per table; UNIQUE allows multiple NULLs in PG and can exist many per table |
+| Clustered vs nonclustered index | Clustered = table rows stored in index order (InnoDB PK); nonclustered = separate structure pointing to rows (Postgres heap indexes) |
+| Composite index rule | Leftmost prefix; equality cols first, then range/sort; e.g. `(a,b,c)` helps `a`, `(a,b)`, `(a,b,c)`, not `b` |
+| Covering index | Index includes all columns needed by query (`INCLUDE`) → index-only scan |
+| Partial index | Index only rows matching a predicate; smaller/faster, predicate must match query |
+| Why not index every column? | Writes maintain every index, more storage, WAL, vacuum overhead; planner may not use low-selectivity indexes |
+| B-tree vs hash index | B-tree supports equality + ranges + ordering; hash only equality (rarely worth it in PG) |
+| GIN vs GiST vs BRIN | GIN: JSONB/arrays/full-text; GiST: ranges/geo/exclusion constraints; BRIN: huge append-only ordered data |
+| MVCC | Multi-version concurrency control: updates create new row versions, readers see a consistent snapshot without blocking writers; VACUUM removes dead versions |
+| ACID | Atomicity, Consistency, Isolation, Durability |
+| Isolation levels | Read Uncommitted < Read Committed (PG default) < Repeatable Read < Serializable; higher = fewer anomalies, more retries/aborts |
+| Dirty/non-repeatable/phantom | Read uncommitted data / same row changes between reads / same range query gains rows |
+| Write skew | Two txns read overlapping data, write disjoint rows, jointly break invariant → Serializable or explicit lock |
+| Optimistic vs pessimistic locking | Optimistic: version/CAS, retry on conflict, good for low contention; pessimistic: lock first (`FOR UPDATE`), blocks others, good for high contention correctness |
+| Deadlock conditions | Mutual exclusion, hold-and-wait, no preemption, circular wait; break ordering/timeouts; DB aborts with 40P01 → retry |
+| `FOR UPDATE SKIP LOCKED` | Lock and claim unlocked rows only → job queue pattern without workers fighting |
+| Replication sync vs async | Sync waits for replica ack (safer, slower); async returns immediately (faster, risk of lag/data loss on failover) |
+| Replication vs sharding | Replication copies data (read scaling/HA); sharding splits data (write/storage scaling) |
+| Partition vs shard | Partition = split table inside one DB; shard = split across DB nodes |
+| Shard key | High cardinality, uniform, stable, appears in common queries; e.g. tenant/company id |
+| Materialized view | Precomputed query result stored physically; must be refreshed; good for dashboards, stale by design |
+| View vs materialized view | View = saved query executed on read; materialized = stored snapshot refreshed periodically |
+| WAL | Write-ahead log: changes written/fsynced to log before data pages → durability + crash recovery + replication stream |
+| VACUUM / bloat | Reclaims dead tuple space and updates visibility map; long transactions/too few autovacuums cause bloat |
+| N+1 query | 1 query for parents + N for children (lazy load); fix with joins/eager loading/batch fetch |
+| Keyset vs OFFSET | Keyset seeks by last row's sort key, stable O(log n + limit); OFFSET scans/skips rows, slow at depth, unstable |
+| Connection pooling | Reuse DB connections; PgBouncer transaction pooling for many app workers; avoid per-request connections |
+| SQL injection prevention | Parameterised queries/ORM binds, never string concatenation; least-privilege DB user; validate input; escape only as defence-in-depth |
+| Soft delete trade-offs | Keeps history/audit but queries must filter, indexes/unique constraints need partial indexes, data grows; hard delete for ephemeral data |
+| `COUNT(*)` cost | Full scan of matching rows (index-only if lucky); expensive on large tables → counters/approximates for UI |
+| Foreign key index in PG | Not created automatically on referencing column — add it if you join/delete by FK |
+| `NULL` gotchas | `NULL = NULL` unknown; `COUNT(col)` ignores NULL; `NOT IN` with NULL yields empty; use `IS NULL`, `COALESCE`, `NOT EXISTS` |
+| Money type | `NUMERIC(14,2)` or integer minor units; never FLOAT/REAL |
+| Timestamps | Store `TIMESTAMPTZ` in UTC; convert at display; never trust client clock for server rules |
+| Graph DB use | Multi-hop relationships (supplier→lane→carrier→route, recommendations/fraud); keep Postgres transactional source of truth |
+| Multi-tenancy options | Shared tables + `tenant_id` (cheap, every query must filter, RLS helps) vs schema-per-tenant vs DB-per-tenant (isolation, heavier ops); pick based on compliance/size |
+| OLTP vs OLAP | OLTP: short transactions, point reads/writes, normalised; OLAP: big scans/aggregations, columnar/warehouse, denormalised |
+| CAP / PACELC | Under partition choose Consistency or Availability; else trade Latency vs Consistency |
+| BASE | Basically Available, Soft state, Eventual consistency — NoSQL/distributed systems alternative framing |
+
 <!-- CONTINUE -->
