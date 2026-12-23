@@ -1178,4 +1178,161 @@ const data = await res.json();
 - **Server side:** indexes + optimised SQL (see §4), caching layer (Redis/CDN/HTTP `Cache-Control`/ETag), read replicas, async jobs for heavy work, connection pooling, response shaping/DTOs, GZip middleware in FastAPI, load testing with k6/Locust, monitor p95 end-to-end.
 - **Baseline:** measure with browser devtools/lighthouse/APM before optimising; aim for perceived speed (skeletons, optimistic UI) plus actual latency improvements.
 
-<!-- CONTINUE -->
+---
+
+## 7. Full-stack one-pager — FastAPI + React + PostgreSQL + Redis + Celery (JD stack)
+
+### 7.1 Architecture diagram to draw on the whiteboard
+```
+                        ┌──────────────────────────────┐
+                        │   CDN (static JS/CSS/images)  │
+                        └──────────────────────────────┘
+ Browser (React SPA)
+   │ HTTPS / JSON (fetch/axios, React Query)
+   ▼
+ Load balancer / API gateway  (TLS, auth, coarse rate limit, request ID)
+   │
+   ├─► FastAPI instances (stateless, autoscaled, Uvicorn/Gunicorn)
+   │      ├─ Pydantic validation, JWT auth, tenant scoping
+   │      ├─ async SQLAlchemy/asyncpg ─► PgBouncer ─► PostgreSQL primary
+   │      │                                           ├─► read replicas (lists/reports)
+   │      │                                           └─► backups/PITR
+   │      ├─ Redis: cache, rate limits, locks, pub/sub, idempotency, counters
+   │      ├─ RabbitMQ/Redis broker ─► Celery workers (invoice parsing, emails, reports)
+   │      ├─ Object storage S3/GCS: presigned multipart uploads, documents, invoices
+   │      ├─ WebSocket/SSE gateway ◄─► Redis pub/sub (live bid/shipment updates)
+   │      └─ External APIs: carriers, OCR/LLM, payment (timeouts + retries)
+   │
+   └─► Observability: JSON logs → Loki/ELK · Prometheus/Grafana metrics · OTel traces · audit DB table
+```
+- **React → LB:** static assets cached on CDN; API calls JSON with auth token; polling/SSE/WebSocket for live pages; optimistic UI + error states.
+- **FastAPI:** routes (`APIRouter` per domain), dependency injection for DB session/current user, Pydantic request/response models, middleware for request ID/logging/CORS, exception handlers returning consistent error shape. Blocking I/O in `async def` blocks the loop → use async drivers (asyncpg/httpx) or run sync work in threadpool; heavy work → Celery.
+- **PostgreSQL:** source of truth; migrations via Alembic; transactions for multi-row invariants; indexes per access pattern; `EXPLAIN` on slow queries.
+- **Redis:** never the only copy of critical business data; cache-aside with TTL+jitter and explicit invalidation on writes.
+- **Celery:** tasks idempotent (business key), retries with backoff, result status stored for polling; scheduled jobs via beat; pass IDs not huge payloads.
+- **Deploy/CI-CD (basics):** Docker images for API and worker; CI runs lint + tests + migrations check; deploy stateless containers; health/readiness probes; rolling deploy with backward-compatible migrations; secrets via env/secret manager, never in git; structured logs to stdout. Git: small PRs, reviews, meaningful commits.
+
+### 7.2 What to say for each layer when asked "how would you scale this?"
+| Layer | Scaling move | Failure mode to mention |
+|---|---|---|
+| React/CDN | CDN + immutable hashed assets, code splitting | Stale cached HTML/JS → versioned filenames |
+| API | stateless horizontal scale behind LB, autoscale on RPS/CPU | DB connection exhaustion, slow downstream → pool limits/timeouts |
+| PostgreSQL reads | indexes, cache, read replicas, materialised summaries | replica lag → critical reads from primary |
+| PostgreSQL writes | batch, partition, archive, shard by tenant | cross-shard transactions; hot tenants |
+| Redis | cluster/sharding, local cache, TTL+jitter | stampede/hot key/eviction; fail-open fallback strategy |
+| Queue/workers | scale workers independently, per-tenant queues, DLQ | at-least-once duplicates → idempotency; backlog → autoscale on queue depth |
+| Object storage | native multipart/CDN/lifecycle | orphaned uploads → abort/lifecycle rules |
+| Real-time | pub/sub backplane, sticky routing, polling fallback | connection storms, missed messages → reconnect + snapshot |
+| Observability | SLOs/alerts, trace sampling | noisy alerts, log cost → sampling/retention tiers |
+
+### 7.3 Per-request flow (example: submit bid)
+1. React send `POST /api/v1/rfqs/{id}/bids` with JWT + `Idempotency-Key`; button disabled during request; optimistic UI optional, always reconcile with response.
+2. LB → FastAPI; middleware assigns request_id, auth dependency resolves user/tenant; Pydantic validates payload.
+3. Service starts DB transaction; `SELECT ... FOR UPDATE` RFQ row; validate time/status; insert bid; compute ranks/triggers; clamp extension; insert log; commit (or rollback on any error).
+4. After commit: publish update (Redis pub/sub → WS/SSE) and/or enqueue async notification via Celery **after commit** (or via outbox).
+5. Response includes new `current_bid_close_at`, rankings, `extended`, reason → UI toast + leaderboard/activity update.
+6. Metrics/logs record latency, extension trigger; trace spans API → DB transaction → post-commit publish.
+
+### 7.4 Security checklist (quick hits)
+- Authentication vs authorisation: JWT/session for authN; **per-object/per-tenant check** on every read/write (IDOR is a classic bug). Roles: buyer vs supplier vs admin.
+- Passwords hashed with bcrypt/argon2; secrets not logged; short-lived tokens + refresh/revocation as needed; secure cookie flags if cookies.
+- Parameterised queries/ORM binds → SQL injection; validate/sanitise input with Pydantic; output escaping handled by React (avoid `dangerouslySetInnerHTML`).
+- CORS restricted to frontend origin; security headers; HTTPS everywhere; rate limits on auth and expensive endpoints; file uploads signed/scanned/type-checked.
+- Never trust client timestamps/prices/totals — recompute and validate server-side.
+- Audit log for critical mutations; no PII/secrets in logs; backups encrypted and restore-tested.
+
+### 7.5 SLO / monitoring examples
+- SLOs: 99.9% successful requests; p95 read < 200 ms; p95 bid submit < 300 ms; webhook processing lag < 30 s; zero data loss for committed writes.
+- Alerts: 5xx rate > 1% for 5 min; p95 latency above SLO; DB connections > 80%; replication lag; queue depth/oldest task; dead-letter growth; disk/storage quota; deadlocks spike.
+
+### 7.6 Likely follow-ups & crisp answers
+- **"Why FastAPI over Flask/Django?"** Async ASGI, Pydantic validation, automatic OpenAPI docs, dependency injection, good for typed REST APIs; Django for batteries/admin; Flask simpler/sync.
+- **"How do you handle file uploads?"** Pre-signed multipart direct-to-object-storage; metadata in DB; async scan/parse; never proxy large files.
+- **"How do you keep DB + cache consistent?"** Cache-aside; write DB then invalidate/delete cache; short TTL + jitter; versioned keys; accept brief staleness for reads; never cache critical transactional decisions.
+- **"How do you handle duplicate task execution?"** Idempotency key/business key unique constraint, upsert `ON CONFLICT DO NOTHING`, track processed message ids, retries safe.
+- **"How do you do pagination in API + React?"** Cursor-based response `{items, next_cursor}`; React Query `useInfiniteQuery`/load more; stable unique sort; no deep OFFSET.
+- **"What is your testing strategy?"** Unit tests for domain logic (pure functions/auction extension), API tests with TestClient + test DB, concurrency test for bids/bookings, contract tests, e2e smoke on demo flow, load test hot endpoints.
+- **"How would you migrate to microservices?"** Not by default; keep modular monolith first; split only around scaling/team boundaries (e.g. upload/processing, notifications, matching) with clear APIs/events and outbox; distributed complexity (tracing, retries, consistency) must be justified.
+
+---
+
+## 8. Last-minute rapid-fire (say the bold phrase)
+
+### System design & scaling
+- **Start with requirements + estimates** before drawing boxes.
+- **Scale reads:** index → cache → read replica → CDN. **Scale writes:** batch → queue → partition → shard; **replication doesn't scale writes**.
+- **Stateless API** behind LB; sticky state is an anti-pattern (except WebSocket backplane/sticky sessions where needed).
+- **Cache-aside** default; write DB then delete cache; **TTL + jitter**; stampede = single-flight/lock per key; penetration = negative cache/Bloom; avalanche = jitter + fallback.
+- **Cache invalidation is hard** → accept bounded staleness for reads; transactional correctness stays in DB.
+- **Queue everything slow/retryable** (emails, parsing, reports, notifications); return **202 + job id**; idempotent consumers; **outbox** for DB + message atomicity.
+- **At-least-once delivery** is the norm → design idempotency; exactly-once is a myth at app level.
+- **Read replica lag** → read-your-writes problem; critical reads go to primary.
+- **Keyset pagination** ≠ OFFSET; keyset O(log n + limit) and stable, needs unique tiebreaker.
+- **N+1** fixed by joins/eager loading/batch IDs.
+- **Indexing rule:** equality columns first, then range/sort; don't index low-selectivity columns alone; indexes cost writes/storage.
+- **Hot partition** → split by finer key (hash/tenant/time bucket), cache hot key, queue writes.
+- **Sharding key:** high cardinality, uniform, stable, in common queries, keeps transactions on one shard.
+- **Backpressure** protects systems: queues with bounded size, rate limits, concurrency caps, circuit breakers, timeouts.
+- **Back-of-envelope:** 1M/day ≈ 12 RPS; peak 2–5×; 1 KB × 1M = 1 GB; 1 day ≈ 10⁵ s.
+- **Observability:** logs (what happened), metrics (how much/how fast), traces (where time went) + audit log for business actions.
+- **SLO:** SLI = measured indicator (p95 latency, error rate); SLO = target; error budget = allowed failure.
+- **CAP/PACELC:** under partition choose C or A; else latency vs consistency. Financial/booking invariants need strong consistency; dashboards can be eventually consistent.
+- **Idempotency key** + unique DB constraint makes retries safe (payments, bids, bookings).
+- **Rate limiting:** token bucket (burst capacity + steady refill) is the common choice; 429 + `Retry-After`; atomic Redis Lua.
+- **Redis:** cache, sessions, counters, rate limits, locks, leaderboards (ZSET), geo, pub/sub, queues/streams; not primary DB for complex queries.
+- **Celery:** broker (RabbitMQ/Redis) + workers + optional result backend; acks_late, retries/backoff, DLQ, idempotent tasks, beat scheduler.
+- **Kafka vs RabbitMQ:** log/replay/streaming vs work queue/task distribution.
+- **WebSocket vs SSE vs polling:** two-way stateful vs server-push over HTTP vs simplest polling; pub/sub backplane for multiple WS instances.
+- **Uploads:** pre-signed multipart direct to object storage; API stores metadata; async scan/process; lifecycle abort.
+- **Real-time auction correctness:** serialise bids per RFQ with a DB row lock + single transaction; cache reads only; never trust client clock.
+- **Payment/booking race:** conditional atomic update (`WHERE status='AVAILABLE'`) or `UNIQUE` constraint + transaction; check affected rows.
+- **Deadlock:** cycle of waits; prevent by lock ordering/timeouts/short txns; DB aborts with 40P01 → retry; detect via thread dump/pg_locks.
+- **Optimistic vs pessimistic:** version/CAS for rare conflicts; `FOR UPDATE` for high-contention invariants.
+- **Migration:** expand → dual-write → backfill batches → verify/shadow-read → switch → contract; online DDL.
+- **Graceful degradation:** serve cached/stale read data, disable non-critical features, shed low-priority traffic before total outage.
+- **Security:** authN vs authZ, tenant check on every query (IDOR), parameterised SQL, validate at boundary, secrets out of logs/repo.
+
+### DBMS one-liners
+- **ACID:** Atomicity (all/none), Consistency (constraints/invariants), Isolation (concurrent txns), Durability (survives crash via WAL).
+- **Isolation:** Read Committed default in PG (per-statement snapshot); Repeatable Read (per-txn snapshot); Serializable (retry on 40001).
+- **Anomalies:** dirty read, non-repeatable read, phantom, lost update, write skew.
+- **MVCC:** readers don't block writers; VACUUM cleans dead tuples; long txns cause bloat.
+- **Index:** B-tree default; composite leftmost prefix; covering index via INCLUDE; partial/expression/GIN/GiST/BRIN special cases; slows writes.
+- **JOIN algorithms:** nested loop (indexed inner), hash (large equality), merge (sorted/range).
+- **Normalization:** 1NF atomic, 2NF no partial dependency, 3NF no transitive dependency, BCNF every determinant is candidate key; denormalise deliberately for reads.
+- **Constraints:** PK, UNIQUE (multiple NULLs allowed in PG), FK (index it yourself in PG!), CHECK, NOT NULL, exclusion constraints (GiST ranges).
+- **DELETE vs TRUNCATE vs DROP:** row-by-row/WHERE/triggers/rollback-able vs fast all-rows vs removes table.
+- **`EXPLAIN (ANALYZE, BUFFERS)`** shows actual plan/time/reads; look for seq scans, row estimate errors, disk sorts, high buffers.
+- **Keyset pagination:** `(created_at, id) < (:ts, :id)`; OFFSET scans and discards.
+- **`FOR UPDATE SKIP LOCKED`:** queue workers claim jobs without contention.
+- **Replication ≠ backup ≠ sharding:** replicas copy (read scale/HA), backups restore, shards split (write scale).
+- **Partitioning:** same DB, prune/archive by partition key; key must be in PK/unique constraints.
+- **NULL traps:** `NULL = NULL` unknown; `COUNT(col)` skips NULLs; `NOT IN` + NULL breaks; use `NOT EXISTS`/`COALESCE`.
+- **Money:** NUMERIC(14,2)/minor units, never float. **Time:** TIMESTAMPTZ UTC, server authoritative.
+- **N+1:** one query for parents + N for children → eager load/joins/batching.
+- **Connection pooling:** PgBouncer; total connections = instances × workers × pool; don't exhaust Postgres.
+
+### 30-second closers
+- **"Why not just add more servers?"** Stateless API scales easily; DB and hot state don't — optimise queries/indexes, cache, replicate, partition/shard; more servers can make DB contention worse.
+- **"How do you choose consistency?"** By invariant: money/bid acceptance/inventory → strong (transaction + lock/unique); dashboards/feeds/search/analytics → eventual with bounded staleness.
+- **"What would you monitor first?"** Error rate, p95/p99 latency, DB slow queries/connections/locks, queue depth/lag, cache hit ratio, replication lag, external dependency failures.
+- **"What would you do with 10× traffic tomorrow?"** Measure/bottleneck first; cache + read replicas + worker scaling + DB indexing; then partition/sharding and async anything not on critical path.
+- **"What's the simplest thing that works?"** PostgreSQL with good schema/indexes, a stateless FastAPI app, Redis cache where measured, Celery for async, object storage for files. Complexity only when a measured bottleneck demands it.
+
+---
+
+## 9. Sources
+- [GfG — GoComet Backend Developer Internship + Full Time (Oct 2024)](https://www.geeksforgeeks.org/interview-experiences/gocomet-interview-experience-backend-developer-internship-full-time/) — Round 3 system design: word suggestion/autocomplete keyboard; SQL joins.
+- [GfG — GoComet Interview Experience for SDE (May 2023)](https://www.geeksforgeeks.org/interview-experiences/gocomet-interview-experience-for-sde/) — SQL GROUP BY/ORDER BY.
+- [Glassdoor — GoComet Full Stack Developer Intern – Python (FastAPI) + React (12 Nov 2026)](https://www.glassdoor.com/Interview/GoComet-Interview-E1654627-RVW106299422.htm) — R2 System Design + Scalability (full-stack scenario).
+- [Glassdoor — GoComet Backend Intern questions (Nov 2024, Mar 2025, Jan 2024)](https://www.glassdoor.co.in/Interview/GoComet-Backend-Intern-Interview-Questions-EI_IE1654627.0,7_KO8,22.htm) — Slipwise schema; system design lite.
+- [Glassdoor — GoComet Software Engineer, Backend Intern questions (Mar 2025, Mar 2026)](https://www.glassdoor.co.in/Interview/GoComet-Software-Engineer-Backend-Intern-Interview-Questions-EI_IE1654627.0,7_KO8,40.htm) — LLD ATM/parking lot; written backend/DB/frontend test; API basics.
+- [Glassdoor — GoComet Software Engineer questions (2024–2026)](https://www.glassdoor.co.in/Interview/GoComet-Software-Engineer-Interview-Questions-EI_IE1654627.0,7_KO8,25.htm) — Google Maps round.
+- [LeetCode Discuss — GoComet SDE-2 Technical Interview (18 Jan 2025)](https://leetcode.com/discuss/post/6297637/gocomet-sde-2-technical-interview-by-nit-iwj3/) — slow API as DB grows; rate limiting; deadlocks/races; logging redesign; 10 GB uploads.
+- [Dataford — GoComet Full Stack Engineer guide (2026)](https://dataford.io/interview-guides/gocomet/full-stack-engineer) / [Software Engineer guide](https://dataford.io/interview-guides/gocomet/software-engineer) — Redis use cases, API fetching/performance, ride-sharing, car window, chess, social likes/comments, schema/indexing topics (compiled guides: treat as high-probability prep).
+- [OpenGrind — GoComet interview questions (Dec 2026)](https://opengrind.dev/companies/gocomet) — URL shortener frequently asked.
+- [RogueWorkers — GoComet interviews (2026)](https://rogueworkers.com/company/gocomet/interviews) — live data migration question.
+- [AmbitionBox — GoComet Software Developer (Oct 2024)](https://www.ambitionbox.com/interviews/gocomet-interview-questions/software-developer) — schema after DSA.
+
+> **Note:** Dataford/OpenGrind/RogueWorkers are compiled guides; questions listed there are treated as high-probability practice, not guaranteed exact wording for this drive. Everything in §4/§5 is standard PostgreSQL/backend fundamentals you can defend from first principles.
+
