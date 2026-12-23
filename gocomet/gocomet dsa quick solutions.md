@@ -59,17 +59,20 @@ https://leetcode.com/problems/two-sum/
 
 ```python
 class Solution:
-    def twoSum(self, nums: List[int], target: int) -> List[int]:
-        seen = {}
-        for i, x in enumerate(nums):
-            if target - x in seen:
-                return [seen[target - x], i]
-            seen[x] = i
+    def twoSum(self, nums: list[int], target: int) -> list[int]:
+        h = {}
+        for i in range(len(nums)):
+            h[nums[i]] = i
+        for i in range(len(nums)):
+            y = target - nums[i]
+            if y in h and h[y] != i:
+                return [i, h[y]]
 ```
 
 - **Time:** O(n) | **Space:** O(n)
-- **Idea:** Store `value -> index`; check if `target - x` appeared before.
-- **Edge cases:** duplicate values, negative numbers. Brute force O(n^2) -> hash map O(n).
+- **Idea:** Two-pass hash map: first store `value -> index`, then for each `nums[i]` check if `target - nums[i]` exists at a different index (`h[y] != i` avoids using the same element twice).
+- **Edge cases:** duplicate values (map keeps latest index, e.g. `[3,3], target=6` -> `[1,0]`), negative numbers. Brute force O(n^2) -> hash map O(n).
+- **Follow-up:** can also be done in one pass (check complement before inserting current value), returning `[h[y], i]`.
 
 ---
 
