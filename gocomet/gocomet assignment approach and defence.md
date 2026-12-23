@@ -333,3 +333,420 @@ When they push back ("why not table X?", "this will be slow at scale", "why deno
 - *"Sharding by `tenant_id` is the last step, not the first."*
 - *"DB constraints are truth; app validation is UX."*
 - *"Choice → reason → trade-off → what I'd change at 10x/1B rows."*
+
+---
+
+## 13. Full example + end-to-end walkthrough (appendix)
+
+> This is a complete worked answer you can adapt to tomorrow's prompt. It extends the §4 logistics example into a full large-system schema and shows **how to present it in 5 minutes**.
+> **Example prompt:** *"Design the database schema for a large multi-tenant freight-forwarding / shipment-tracking platform."* If the actual prompt is different, keep the method and replace the entities.
+
+### 13.1 Example requirements & assumptions (state these first)
+
+- **Tenants:** 5,000 freight-forwarder companies; **users:** ~250k; multi-tenant SaaS with strict tenant isolation.
+- **Scale:** ~5M shipments/year, ~5 legs per shipment, ~20 tracking events per shipment → **~100M events/year**; ~4M invoices/year.
+- **Read/write:** ~90–95% reads (lists, tracking views, dashboards); writes moderate; events append-heavy.
+- **Retention:** 12–18 months hot in PostgreSQL; older events/audit archived/detached; invoices retained per finance policy.
+- **Consistency:** money/invoice/payment data must be transactional and exact; dashboards may be eventually consistent; tracking events are append-only.
+- **Stack assumption:** PostgreSQL primary + FastAPI/SQLAlchemy/Alembic; React consumes paginated REST APIs; Redis for cache/rate limits; Celery + RabbitMQ/Redis for async; Neo4j only as optional read model for graph queries.
+
+### 13.2 ERD (main tables)
+
+```mermaid
+erDiagram
+    TENANTS ||--o{ MEMBERSHIPS : has
+    USERS ||--o{ MEMBERSHIPS : joins
+    TENANTS ||--o{ CUSTOMERS : owns
+    TENANTS ||--o{ VENDORS : owns
+    TENANTS ||--o{ SHIPMENTS : owns
+    TENANTS ||--o{ RFQS : owns
+    TENANTS ||--o{ QUOTES : owns
+    TENANTS ||--o{ INVOICES : owns
+    TENANTS ||--o{ DOCUMENTS : owns
+    TENANTS ||--o{ AUDIT_LOGS : records
+    TENANTS ||--o{ OUTBOX_EVENTS : emits
+    CUSTOMERS ||--o{ SHIPMENTS : places
+    SHIPMENTS ||--|{ SHIPMENT_LEGS : has
+    SHIPMENTS ||--o{ SHIPMENT_EVENTS : tracks
+    SHIPMENTS ||--o{ RFQS : requests
+    RFQS ||--o{ QUOTES : receives
+    VENDORS ||--o{ QUOTES : submits
+    VENDORS ||--o{ SHIPMENT_LEGS : carries
+    SHIPMENTS ||--o{ INVOICES : billed
+    INVOICES ||--|{ INVOICE_LINES : contains
+    INVOICES ||--o{ PAYMENTS : paid_by
+    INVOICES ||--o{ DOCUMENTS : attaches
+    SHIPMENTS ||--o{ DOCUMENTS : attaches
+```
+
+*`locations` is a shared reference table (ports/warehouses) referenced by shipments and legs; omitted from the diagram for readability.*
+
+### 13.3 Table dictionary (key columns + why)
+
+| Table | Key columns / constraints | Design note |
+|---|---|---|
+| `tenants` | `id PK`, `slug UNIQUE` | Root tenant record; every tenant-owned row carries `tenant_id` |
+| `users` | `id PK`, `email UNIQUE`, `password_hash` | Global identity; users join tenants through `memberships` |
+| `memberships` | `(tenant_id, user_id) PK`, `role CHECK('admin','ops','viewer')`, index `user_id` | M:N user↔tenant; supports multi-tenant users |
+| `locations` | `id PK`, `code UNIQUE`, `country_code` | Shared reference data; small, cacheable |
+| `customers` | `id PK`, `UNIQUE(tenant_id, code)`, `deleted_at` | Tenant's customers; soft delete + partial index |
+| `vendors` | `id PK`, `UNIQUE(tenant_id, code)`, `type CHECK(...)` | Carriers/warehouses/customs brokers/suppliers |
+| `shipments` | `id PK`, `UNIQUE(tenant_id, shipment_no)`, `tenant_id FK`, `status`, `customer_id`, `version`, `deleted_at` | Central aggregate; current status + `latest_event_at` are **read-optimized projections** of events |
+| `shipment_legs` | `id PK`, `UNIQUE(shipment_id, seq)`, `mode`, carrier FK, ETD/ETA | Ordered child rows; child reached via shipment (no duplicated `tenant_id`) |
+| `shipment_events` | `id`, `occurred_at` in `PK(id, occurred_at)`, `tenant_id`, `shipment_id FK`, `event_type`, `payload JSONB` | Append-only, **range-partitioned monthly**; source of truth for tracking history |
+| `rfqs` | `id PK`, `shipment_id FK`, `status`, `deadline` | Request for quotation per shipment |
+| `quotes` | `id PK`, `rfq_id FK`, `vendor_id FK`, `amount_minor`, `currency`, `valid_until`, index `(tenant_id,status,valid_until)` | Partial unique index ensures **one accepted quote per RFQ** |
+| `invoices` | `id PK`, `UNIQUE(tenant_id, invoice_no)`, `status`, `total_minor`, `currency`, `due_date`, `version` | Financial record: draft/open/paid/overdue/void, no hard delete |
+| `invoice_lines` | `id PK`, `invoice_id FK`, `quantity NUMERIC(12,3)`, `line_total_minor` | Line amounts; invoice total checked in transaction |
+| `payments` | `id PK`, `invoice_id FK`, `UNIQUE(tenant_id, provider_reference)` | Provider ref uniqueness = webhook/retry idempotency |
+| `documents` | `id PK`, nullable `shipment_id`/`invoice_id` with XOR CHECK, `storage_key UNIQUE` | Blobs in object storage; Postgres stores metadata only |
+| `audit_logs` | `PK(id, created_at)`, actor, entity, action, `diff JSONB` | Append-only, monthly partitions; index by tenant+entity+time |
+| `outbox_events` | `PK id`, `status`, `available_at`, `payload JSONB` | Written in same transaction as business change; worker publishes to Celery/RabbitMQ/Redis |
+
+### 13.4 Reference DDL (complete example — adapt names/columns to prompt)
+
+*Core `tenants`, `users`, `memberships`, `shipments`, `invoices`, `audit_logs`, `shipment_events` were shown in §4; this is the full set with the extra tables and relationships used in the walkthrough.*
+
+```sql
+-- Shared reference data
+CREATE TABLE locations (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  country_code CHAR(2) NOT NULL
+);
+
+-- Identity / tenancy (same as §4 + customers/vendors)
+CREATE TABLE customers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  UNIQUE (tenant_id, code)
+);
+CREATE INDEX customers_tenant_idx ON customers (tenant_id) WHERE deleted_at IS NULL;
+
+CREATE TABLE vendors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('carrier','customs_broker','warehouse','supplier')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  UNIQUE (tenant_id, code)
+);
+CREATE INDEX vendors_tenant_idx ON vendors (tenant_id) WHERE deleted_at IS NULL;
+-- optional wildcard name search:
+-- CREATE EXTENSION IF NOT EXISTS pg_trgm;
+-- CREATE INDEX vendors_name_trgm_idx ON vendors USING gin (name gin_trgm_ops) WHERE deleted_at IS NULL;
+
+CREATE TABLE shipments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  shipment_no TEXT NOT NULL,
+  customer_id UUID REFERENCES customers(id),
+  origin_location_id BIGINT REFERENCES locations(id),
+  destination_location_id BIGINT REFERENCES locations(id),
+  status TEXT NOT NULL CHECK (status IN ('draft','booked','in_transit','delivered','cancelled')),
+  latest_event_at TIMESTAMPTZ,
+  amount_minor BIGINT NOT NULL CHECK (amount_minor >= 0),
+  currency CHAR(3) NOT NULL,
+  created_by UUID REFERENCES users(id),
+  version INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  UNIQUE (tenant_id, shipment_no)
+);
+CREATE INDEX shipments_tenant_created_idx
+  ON shipments (tenant_id, created_at DESC, id DESC) WHERE deleted_at IS NULL;
+CREATE INDEX shipments_tenant_status_created_idx
+  ON shipments (tenant_id, status, created_at DESC, id DESC) WHERE deleted_at IS NULL;
+CREATE INDEX shipments_customer_idx ON shipments (tenant_id, customer_id) WHERE deleted_at IS NULL;
+
+CREATE TABLE shipment_legs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  shipment_id UUID NOT NULL REFERENCES shipments(id) ON DELETE CASCADE,
+  seq SMALLINT NOT NULL CHECK (seq > 0),
+  mode TEXT NOT NULL CHECK (mode IN ('sea','air','road','rail')),
+  carrier_vendor_id UUID REFERENCES vendors(id),
+  origin_location_id BIGINT REFERENCES locations(id),
+  destination_location_id BIGINT REFERENCES locations(id),
+  etd TIMESTAMPTZ,
+  eta TIMESTAMPTZ,
+  status TEXT NOT NULL CHECK (status IN ('planned','in_transit','completed','cancelled')),
+  UNIQUE (shipment_id, seq)
+);
+CREATE INDEX shipment_legs_carrier_idx ON shipment_legs (carrier_vendor_id);
+
+CREATE TABLE shipment_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY,
+  tenant_id UUID NOT NULL,
+  shipment_id UUID NOT NULL REFERENCES shipments(id),
+  event_type TEXT NOT NULL,
+  location_id BIGINT REFERENCES locations(id),
+  payload JSONB NOT NULL DEFAULT '{}',
+  occurred_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (id, occurred_at)
+) PARTITION BY RANGE (occurred_at);
+-- Example monthly partition (others created ahead of time by migration/pg_partman):
+CREATE TABLE shipment_events_2026_12 PARTITION OF shipment_events
+  FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
+CREATE INDEX shipment_events_timeline_idx
+  ON shipment_events (tenant_id, shipment_id, occurred_at DESC);
+
+CREATE TABLE rfqs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  shipment_id UUID NOT NULL REFERENCES shipments(id),
+  status TEXT NOT NULL CHECK (status IN ('open','awarded','cancelled','expired')),
+  deadline TIMESTAMPTZ NOT NULL,
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX rfqs_tenant_status_idx ON rfqs (tenant_id, status, deadline);
+CREATE INDEX rfqs_shipment_idx ON rfqs (shipment_id);
+
+CREATE TABLE quotes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  rfq_id UUID NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
+  vendor_id UUID NOT NULL REFERENCES vendors(id),
+  amount_minor BIGINT NOT NULL CHECK (amount_minor >= 0),
+  currency CHAR(3) NOT NULL,
+  valid_until TIMESTAMPTZ,
+  status TEXT NOT NULL CHECK (status IN ('submitted','accepted','rejected','withdrawn','expired')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX quotes_rfq_idx ON quotes (rfq_id);
+CREATE INDEX quotes_vendor_idx ON quotes (vendor_id);
+CREATE INDEX quotes_tenant_status_valid_idx ON quotes (tenant_id, status, valid_until);
+-- only one accepted quote per RFQ (DB-enforced business rule)
+CREATE UNIQUE INDEX quotes_one_accepted_per_rfq_idx ON quotes (rfq_id) WHERE status = 'accepted';
+
+CREATE TABLE invoices (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  shipment_id UUID REFERENCES shipments(id),
+  invoice_no TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft','open','paid','overdue','void')),
+  currency CHAR(3) NOT NULL,
+  total_minor BIGINT NOT NULL CHECK (total_minor >= 0),
+  issued_at TIMESTAMPTZ,
+  due_date DATE,
+  version INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  UNIQUE (tenant_id, invoice_no)
+);
+CREATE INDEX invoices_tenant_due_idx
+  ON invoices (tenant_id, due_date) WHERE status IN ('open','overdue') AND deleted_at IS NULL;
+CREATE INDEX invoices_shipment_idx ON invoices (shipment_id);
+
+CREATE TABLE invoice_lines (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  quantity NUMERIC(12,3) NOT NULL CHECK (quantity > 0),
+  unit_amount_minor BIGINT NOT NULL CHECK (unit_amount_minor >= 0),
+  line_total_minor BIGINT NOT NULL CHECK (line_total_minor >= 0),
+  currency CHAR(3) NOT NULL
+);
+CREATE INDEX invoice_lines_invoice_idx ON invoice_lines (invoice_id);
+
+CREATE TABLE payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  invoice_id UUID NOT NULL REFERENCES invoices(id),
+  amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
+  currency CHAR(3) NOT NULL,
+  method TEXT NOT NULL CHECK (method IN ('bank_transfer','card','other')),
+  provider_reference TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending','succeeded','failed','refunded')),
+  paid_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, provider_reference)
+);
+CREATE INDEX payments_invoice_idx ON payments (invoice_id);
+
+CREATE TABLE documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  shipment_id UUID REFERENCES shipments(id),
+  invoice_id UUID REFERENCES invoices(id),
+  doc_type TEXT NOT NULL CHECK (doc_type IN ('bill_of_lading','invoice','packing_list','customs','other')),
+  file_name TEXT NOT NULL,
+  storage_key TEXT NOT NULL UNIQUE,
+  mime_type TEXT NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes >= 0),
+  checksum_sha256 CHAR(64),
+  uploaded_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK ((shipment_id IS NOT NULL) <> (invoice_id IS NOT NULL))
+);
+CREATE INDEX documents_shipment_idx ON documents (shipment_id) WHERE shipment_id IS NOT NULL;
+CREATE INDEX documents_invoice_idx ON documents (invoice_id) WHERE invoice_id IS NOT NULL;
+CREATE INDEX documents_tenant_idx ON documents (tenant_id, created_at DESC);
+
+CREATE TABLE audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY,
+  tenant_id UUID NOT NULL,
+  actor_user_id UUID,
+  entity_type TEXT NOT NULL,
+  entity_id UUID NOT NULL,
+  action TEXT NOT NULL,
+  diff JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+CREATE INDEX audit_logs_entity_idx
+  ON audit_logs (tenant_id, entity_type, entity_id, created_at DESC);
+
+CREATE TABLE outbox_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  aggregate_type TEXT NOT NULL,
+  aggregate_id UUID NOT NULL,
+  event_type TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','published','failed')),
+  attempts INT NOT NULL DEFAULT 0,
+  available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX outbox_pending_idx ON outbox_events (available_at) WHERE status = 'pending';
+```
+
+### 13.5 Access pattern → index mapping (the table interviewers love)
+
+| User flow / query | Query shape | Index / constraint that serves it |
+|---|---|---|
+| Login | `users WHERE email = $1` | `UNIQUE(users.email)` |
+| My tenants | `memberships WHERE user_id = $1` | `memberships_user_idx(user_id)` |
+| Shipment list (no status filter), keyset page | `WHERE tenant_id=$1 AND deleted_at IS NULL AND (created_at,id) < ($2,$3) ORDER BY created_at DESC, id DESC LIMIT 50` | `shipments_tenant_created_idx (tenant_id, created_at DESC, id DESC) WHERE deleted_at IS NULL` |
+| Shipment list filtered by status, keyset page | `WHERE tenant_id=$1 AND status=$2 AND deleted_at IS NULL AND (created_at,id) < ($3,$4) ORDER BY created_at DESC, id DESC LIMIT 50` | `shipments_tenant_status_created_idx (tenant_id, status, created_at DESC, id DESC) WHERE deleted_at IS NULL` |
+| Shipment by business number | `WHERE tenant_id=$1 AND shipment_no=$2` | `UNIQUE(tenant_id, shipment_no)` |
+| Shipment detail by id | `WHERE id=$1 AND tenant_id=$2` (tenant check mandatory) | PK on `id` + `tenant_id` check in app/RLS |
+| Legs of shipment | `WHERE shipment_id=$1 ORDER BY seq` | `UNIQUE(shipment_id, seq)` |
+| Tracking timeline (last 30 days) | `WHERE tenant_id=$1 AND shipment_id=$2 AND occurred_at >= $3 ORDER BY occurred_at DESC` | `shipment_events_timeline_idx (tenant_id, shipment_id, occurred_at DESC)` + partition pruning |
+| Open RFQs | `WHERE tenant_id=$1 AND status='open' AND deadline > now()` | `rfqs_tenant_status_idx (tenant_id, status, deadline)` |
+| Quotes for RFQ | `WHERE rfq_id=$1` | `quotes_rfq_idx(rfq_id)` |
+| At most one accepted quote | concurrent accepts on same RFQ | `UNIQUE quotes_one_accepted_per_rfq_idx(rfq_id) WHERE status='accepted'` |
+| Open invoices by due date | `WHERE tenant_id=$1 AND status IN ('open','overdue') AND deleted_at IS NULL ORDER BY due_date` | `invoices_tenant_due_idx (tenant_id, due_date) WHERE status IN ('open','overdue') AND deleted_at IS NULL` |
+| Invoice lines / payments | `WHERE invoice_id=$1` | `invoice_lines_invoice_idx`, `payments_invoice_idx` |
+| Vendor name search (optional) | `name ILIKE '%acme%'` | GIN `vendors_name_trgm_idx` (`pg_trgm`) |
+| Documents for shipment/invoice | `WHERE shipment_id=$1` / `WHERE invoice_id=$1` | partial `documents_shipment_idx` / `documents_invoice_idx` |
+| Outbox worker (pending jobs) | `status='pending' AND available_at <= now()` | `outbox_pending_idx (available_at) WHERE status='pending'` + `FOR UPDATE SKIP LOCKED` |
+| Audit trail for an entity | `WHERE tenant_id=$1 AND entity_type=$2 AND entity_id=$3 ORDER BY created_at DESC` | `audit_logs_entity_idx` + time range for partition pruning |
+
+### 13.6 Representative queries to show in the interview
+
+**A. Keyset pagination (fast deeper pages):**
+
+```sql
+SELECT id, shipment_no, status, created_at
+FROM shipments
+WHERE tenant_id = $1
+  AND status = 'in_transit'
+  AND deleted_at IS NULL
+  AND (created_at, id) < ($2, $3)
+ORDER BY created_at DESC, id DESC
+LIMIT 50;
+```
+- Matches `shipments_tenant_status_created_idx`; `EXPLAIN` should show **Index Scan** on it (plus maybe limit).
+- Bad version: `OFFSET 50000 LIMIT 50` scans/discards 50k rows and gets slower with depth.
+- API returns `{items, nextCursor}`; React `useInfiniteQuery` or "Load more" sends cursor back.
+
+**B. Tracking status update + event + outbox in one transaction:**
+
+```sql
+BEGIN;
+
+INSERT INTO shipment_events (tenant_id, shipment_id, event_type, occurred_at, payload)
+VALUES ($tenant_id, $shipment_id, $event_type, $occurred_at, $payload_jsonb);
+
+UPDATE shipments
+SET status = $new_status,
+    latest_event_at = $occurred_at,
+    updated_at = now()
+WHERE id = $shipment_id AND tenant_id = $tenant_id;
+
+INSERT INTO outbox_events (tenant_id, aggregate_type, aggregate_id, event_type, payload)
+VALUES ($tenant_id, 'shipment', $shipment_id, 'shipment.status_changed', $event_jsonb);
+
+COMMIT;
+```
+- Current `status`/`latest_event_at` on `shipments` is deliberate denormalized read state so list/dashboard queries don't scan events; history remains in `shipment_events`, so projection can be rebuilt.
+- Outbox row is committed atomically → no lost event to Celery/RabbitMQ.
+
+**C. Worker claims pending outbox events safely:**
+
+```sql
+SELECT id, event_type, payload
+FROM outbox_events
+WHERE status = 'pending' AND available_at <= now()
+ORDER BY id
+LIMIT 50
+FOR UPDATE SKIP LOCKED;
+```
+- Multiple Celery workers can poll safely; `SKIP LOCKED` avoids duplicate processing/lock contention; mark `published`/`attempts += 1` in same transaction.
+
+**D. Dashboard counts (use summary/materialized view at scale):**
+
+```sql
+SELECT status, count(*) AS cnt
+FROM shipments
+WHERE tenant_id = $1 AND deleted_at IS NULL
+GROUP BY status;
+```
+- Fine at small volume with `(tenant_id, status, ...)` index/bitmap scan; at large volume don't run live counts per request → periodic summary table/materialized view refreshed concurrently, cached in Redis; UI accepts slight staleness.
+
+### 13.7 The 5-minute spoken walkthrough (rehearse once out loud)
+
+> **0:00–0:45 — Requirements & assumptions.** "I assumed a multi-tenant SaaS: 5,000 tenants, ~5M shipments/year and ~100M tracking events/year. Reads dominate, financial data needs strict consistency, tracking events are append-only, 12–18 months hot data. I'll list out-of-scope items like a data warehouse as assumptions."
+>
+> **0:45–2:15 — ERD & bounded areas.** "I split the schema into tenancy/identity (`tenants`, `users`, `memberships`), master data (`customers`, `vendors`, `locations`), core shipment (`shipments`, `shipment_legs`, `shipment_events`), procurement (`rfqs`, `quotes`), finance (`invoices`, `invoice_lines`, `payments`), documents, and audit/outbox. `users` are global and join tenants via `memberships`, so one login can work across tenants. `shipments` is the aggregate root; legs and events hang off it."
+>
+> **2:15–3:15 — Keys, constraints & normalization.** "Surrogate UUID keys for entities and composite PK `(tenant_id, user_id)` for memberships; natural business numbers are unique per tenant like `UNIQUE(tenant_id, shipment_no)`. All tables are 3NF; money is integer minor units + currency; timestamps are `timestamptz` UTC. Constraints encode business rules: CHECKs on statuses, FK restrict/cascade decisions, one accepted quote per RFQ via partial unique index, and `version` columns for optimistic edits. JSONB is only in event payloads/audit diffs, not core columns."
+>
+> **3:15–4:15 — Indexes from access patterns.** "Every tenant list starts with `tenant_id`. Shipment list without filter uses `(tenant_id, created_at DESC, id DESC) WHERE deleted_at IS NULL`; with status filter uses `(tenant_id, status, created_at DESC, id DESC) WHERE deleted_at IS NULL`. Tracking timeline uses `(tenant_id, shipment_id, occurred_at DESC)` and queries always include a time range so monthly partitions prune. Open invoices have a partial index on due date. FK columns used in joins/lookups are indexed. I'd show `EXPLAIN ANALYZE` on seeded data to verify index scans and no seq scans on big tables."
+>
+> **4:15–5:00 — Scale, concurrency & trade-offs.** "`shipment_events` and `audit_logs` are monthly range partitions; old partitions are detached/archived. Lists use keyset pagination, not deep OFFSET. Read replicas take reports/dashboards, materialized views/summary tables serve aggregates, PgBouncer pools connections. Payments use a unique provider reference for idempotency; outbox events are written in the same transaction and consumed with `FOR UPDATE SKIP LOCKED`. I use Postgres as source of truth; Neo4j would only be an optional read model for multi-hop graph queries if needed. Sharding by `tenant_id` is the last resort only when a single primary is exhausted."
+>
+> **Then stop and invite questions** — "Which part would you like me to go deeper on: the ERD, indexes, or scaling?"
+
+### 13.8 Capacity math to keep in your pocket (order-of-magnitude)
+
+- **Shipments:** 5M/year × ~300 B/row ≈ 1.5 GB/year + indexes → roughly 5–10 GB/year with text/index overhead; over 5 years ~25–50 GB. Fine on one primary with proper indexes.
+- **Shipment events:** 100M/year × ~300–400 B (with JSONB payload + indexes) ≈ 40–60 GB/year; **monthly partition ≈ 8M rows / 3–5 GB**; keep 12–18 months hot (~50–90 GB), archive older partitions to object storage/warehouse.
+- **Invoices/lines/payments:** ~4M invoices/year × ~400 B ≈ 2 GB/year + lines/payments few GB/year — small compared to events.
+- **Audit logs:** proportional to writes, similar append-only treatment; partition monthly and archive.
+- **Outbox:** keep tiny by deleting/marking published rows after retention (e.g. 7 days); partial pending index stays small.
+- Say **"these are estimates from assumed row sizes; I'd confirm with actual `pg_total_relation_size` and `EXPLAIN (ANALYZE, BUFFERS)`."**
+
+### 13.9 Trade-offs to mention without being asked
+
+1. **Current status on `shipments` vs event history:** duplicating `status`/`latest_event_at` is intentional read optimization; source of truth = events; update in same transaction; periodic reconciliation if needed.
+2. **`tenant_id` denormalized on some child tables** (`shipment_events`, `quotes`, `invoices`, `documents`, audit) for tenant-prefixed indexes/partition pruning; `shipment_legs` reaches tenant via `shipments` to avoid redundant columns. State why each choice was made.
+3. **Documents with two nullable FKs + XOR check** gives FK integrity for shipment/invoice docs; if many more entity types need attachments, I'd switch to dedicated attachment tables or a generic polymorphic table and accept losing FK enforcement.
+4. **Shared schema multi-tenancy** vs database-per-tenant: shared schema keeps migrations/ops/global queries simple; noisy-tenant isolation via quotas/rate limits + move huge tenants to dedicated shard/DB if needed.
+5. **`UNIQUE(tenant_id, shipment_no)`** cannot be used directly for `WHERE tenant_id=? ORDER BY created_at`; separate composite index is still needed — constraints serve uniqueness/lookup, not sorting.
+6. **No sharding in the initial design:** replicas + partitioning + archiving + caching handle the stated scale; sharding adds major operational cost and should be triggered by measured write/storage limits.
+
+### 13.10 Follow-ups they might ask on this exact example
+
+- *"Why is `tenant_id` on `shipment_events` if `shipment_id` already tells us the tenant?"* → avoids join for tenant isolation/authorization and enables `(tenant_id, shipment_id, occurred_at)` index/partition pruning; accept small denormalization consistency risk (always written from shipment's tenant).
+- *"How do you ensure one accepted quote?"* → partial unique index + transaction that updates RFQ status; race-safe at DB level.
+- *"What if shipment status update and event insert fail separately?"* → single transaction; outbox same transaction; retries idempotent via event/outbox processing.
+- *"How do you archive a partition?"* → detach/export old monthly partitions; queries constrained by time range avoid hitting archive table; app keeps recent partitions attached.
+- *"Why not Neo4j?"* → Postgres handles transactional core with constraints; graph queries would be an extra read model fed from outbox/CDC if relationship traversal becomes central.
+- *"How would React/FastAPI use this?"* → SQLAlchemy models map tables, Pydantic schemas for API; React Query list hooks send tenant/status/cursor/limit params matching indexes; mutations invalidate queries and are committed transactionally.
+
