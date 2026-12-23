@@ -540,3 +540,112 @@ class Solution:
 - All numbers positive and need min length / at most condition → **sliding window**.
 - Need best sum/product contiguous → **Kadane's / min-max DP**.
 
+---
+
+## 14. Sliding-window versions of the subarray set (only where valid)
+
+> **Important:** Sliding window works only when the window condition behaves monotonically as you move pointers — typically **all numbers non-negative** (sum only grows on expand / shrinks on shrink). With negatives/zeros or modulo conditions, two pointers can miss valid subarrays, so prefix-sum + hash map is the general solution:
+> - `Subarray Sum Equals K (LC 560)` has negatives → **prefix map** (§13.1); sliding window works only for a non-negative variant.
+> - `Longest Subarray with Sum K` works with sliding window **only if all numbers >= 0**; with negatives use prefix earliest map (§13.4).
+> - `Minimum Size Subarray Sum (LC 209)` **is** sliding window because numbers are positive (§13.6).
+> - Others (`Maximum Product`, `Continuous Subarray Sum`, `Subarray Sums Divisible by K`, `Contiguous Array`) do **not** have a valid general sliding-window solution; use their pattern from §13/§11.
+
+### 14.1 Sliding-window template
+
+```python
+left = 0
+window_sum = 0
+for right, x in enumerate(nums):
+    window_sum += x
+    while window_sum > target:      # invalid condition -> shrink
+        window_sum -= nums[left]
+        left += 1
+    # window [left..right] is now valid; update answer here
+```
+
+### 14.2 Subarray Sum Equals K — sliding window (ONLY all `nums >= 0`)
+
+Count subarrays with sum **exactly `k`** = count with sum `<= k` minus count with sum `<= k-1`:
+
+```python
+class Solution:
+    def subarraySum(self, nums: list[int], k: int) -> int:
+        # defensive: this approach is invalid if negatives exist (LC 560 has negatives)
+        if any(x < 0 for x in nums):
+            raise ValueError("Use prefix sum + hash map for negatives")
+
+        def at_most(limit: int) -> int:
+            if limit < 0:
+                return 0
+            left = total = count = 0
+            for right, x in enumerate(nums):
+                total += x
+                while total > limit:
+                    total -= nums[left]
+                    left += 1
+                count += right - left + 1   # all subarrays ending at right with sum <= limit
+            return count
+
+        return at_most(k) - at_most(k - 1)
+```
+
+- **Time:** O(n) | **Space:** O(1)
+- **Idea:** `at_most(limit)` counts all windows ending at `right` with sum `<= limit` (`right-left+1` choices). Exact `k` = `at_most(k) - at_most(k-1)`; zeros are handled correctly.
+- **Edge cases:** `[0,0], k=0 -> 3`; `[1,2], k=2 -> 1`; `k < 0 -> 0`; any negative number -> **not valid**, use §13.1.
+
+### 14.3 Longest Subarray with Sum K — sliding window (ONLY all `arr >= 0`)
+
+```python
+class Solution:
+    def longestSubarray(self, arr: list[int], k: int) -> int:
+        left = total = best = 0
+        for right, x in enumerate(arr):
+            total += x
+            while left <= right and total > k:
+                total -= arr[left]
+                left += 1
+            if total == k:
+                best = max(best, right - left + 1)
+        return best
+```
+
+- **Time:** O(n) | **Space:** O(1)
+- **Idea:** Grow `right`; while sum exceeds `k`, shrink `left` (only valid because non-negative values make sum monotonic); record longest window equal to `k`.
+- **Edge cases:** zeros (`[1,0,0], k=1 -> 3`; `[0,0], k=0 -> 2`), `k=0`, no subarray -> 0.
+- **Negatives present?** Sliding window fails (shrinking can increase/keep/invalidly skip possible sums) → use prefix sum + earliest index in §13.4. GFG's general version expects that prefix-map solution.
+
+### 14.4 Minimum Size Subarray Sum (LC 209) — already sliding window
+See §13.6 — the canonical sliding window because all `nums[i] > 0`. Repeated here in compact form:
+
+```python
+class Solution:
+    def minSubArrayLen(self, target: int, nums: list[int]) -> int:
+        left = total = 0
+        best = len(nums) + 1
+        for right, x in enumerate(nums):
+            total += x
+            while total >= target:
+                best = min(best, right - left + 1)
+                total -= nums[left]
+                left += 1
+        return 0 if best == len(nums) + 1 else best
+```
+
+- **Time:** O(n) | **Space:** O(1)
+- **Only valid with non-negative/positive numbers.** With negatives, use prefix sums + binary search/monotonic deque.
+
+### 14.5 Why the rest are NOT sliding-window questions
+
+| Question | Sliding window? | Why / use instead |
+|---|---|---|
+| Subarray Sum Equals K (LC 560 — negatives allowed) | ❌ general / ✅ non-negative only | Negatives break monotonic sum; prefix sum + frequency map (§13.1) |
+| Continuous Subarray Sum (LC 523) | ❌ | `sum % k == 0` is not monotonic under shrinking (target multiple is unknown/varied); prefix mod K + earliest index (§13.2) |
+| Subarray Sums Divisible by K (LC 974) | ❌ | Counting across arbitrary residue classes; prefix mod K + freq map (§13.3) |
+| Longest Subarray with Sum K (GFG, negatives possible) | ❌ general / ✅ non-negative only | Prefix sum + earliest index (§13.4); sliding window only if all >= 0 |
+| Maximum Product Subarray (LC 152) | ❌ | Negatives/zeros flip sign/magnitude non-monotonically; min/max DP (§13.5) |
+| Minimum Size Subarray Sum (LC 209) | ✅ | Positives guarantee monotonic sum; canonical sliding window (§13.6) |
+| Contiguous Array / equal 0s & 1s (LC 525) | ❌ | Balance condition isn't monotonic under shrink; prefix balance + earliest index (§13.7) |
+
+**Interview-safe answer when asked "can you do this with sliding window?":**
+> "For non-negative numbers yes — two pointers because the sum is monotonic. If values can be negative (like LC 560's constraints), sliding window can skip valid subarrays, so I use prefix sum + hash map. Minimum Size Subarray Sum is the one here that is genuinely sliding window because all numbers are positive."
+
