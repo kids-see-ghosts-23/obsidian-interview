@@ -12,16 +12,19 @@ https://leetcode.com/problems/move-zeroes/
 
 ```python
 class Solution:
-    def moveZeroes(self, nums: List[int]) -> None:
-        write = 0
+    def moveZeroes(self, nums: list[int]) -> None:
+        """
+        Do not return anything, modify nums in-place instead.
+        """
+        j = 0
         for i in range(len(nums)):
             if nums[i] != 0:
-                nums[write], nums[i] = nums[i], nums[write]
-                write += 1
+                nums[j], nums[i] = nums[i], nums[j]
+                j += 1
 ```
 
 - **Time:** O(n) | **Space:** O(1)
-- **Idea:** `write` marks the next position for a non-zero; every non-zero is swapped forward, so zeros end up at the back in original relative order.
+- **Idea:** `j` marks the next position for a non-zero; every non-zero is swapped forward, so zeros end up at the back in original relative order.
 - **Edge cases:** all zeros, no zeros, single element.
 
 ---
@@ -34,16 +37,18 @@ https://leetcode.com/problems/climbing-stairs/
 ```python
 class Solution:
     def climbStairs(self, n: int) -> int:
-        a, b = 1, 1  # ways for 0 stairs, 1 stair
-        for _ in range(n):
-            a, b = b, a + b
-        return a
+        if n <= 2:
+            return n
+        prev1, prev2 = 2, 1
+        for i in range(3, n + 1):
+            prev2, prev1 = prev1, prev2 + prev1
+        return prev1
 ```
 
 - **Time:** O(n) | **Space:** O(1)
-- **Idea:** `ways(n) = ways(n-1) + ways(n-2)`; only last two values needed.
-- **Edge cases:** `n = 1` -> 1, `n = 2` -> 2. (Recursion is O(2^n) — mention memoization/DP.)
-- **Quick check:** n=1 -> returns 1; n=2 -> 2; n=3 -> 3.
+- **Idea:** Base cases `n=1 -> 1`, `n=2 -> 2`; from 3 onward `ways(i) = ways(i-1) + ways(i-2)` with rolling variables (`prev1` = current, `prev2` = previous).
+- **Edge cases:** `n = 1` -> 1, `n = 2` -> 2. (Recursion is O(2^n) - mention memoization/DP.)
+- **Quick check:** n=3 -> loop once: `prev2, prev1 = 2, 3` -> returns 3.
 
 ---
 
