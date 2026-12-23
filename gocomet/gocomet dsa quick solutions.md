@@ -122,29 +122,28 @@ class Solution:
 ## 5. Search a 2D Matrix (LeetCode 74)
 https://leetcode.com/problems/search-a-2d-matrix/
 
-**Pattern:** Binary search on flattened matrix
+**Pattern:** Staircase search from top-right (2 pointers)
 
 ```python
 class Solution:
-    def searchMatrix(self, matrix: List[List[int]], target: int) -> bool:
-        m, n = len(matrix), len(matrix[0])
-        lo, hi = 0, m * n - 1
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            val = matrix[mid // n][mid % n]
-            if val == target:
+    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:
+        row, col = 0, len(matrix[0]) - 1
+        while row < len(matrix) and col >= 0:
+            if matrix[row][col] == target:
                 return True
-            if val < target:
-                lo = mid + 1
+            elif matrix[row][col] > target:
+                col -= 1
             else:
-                hi = mid - 1
+                row += 1
         return False
 ```
 
-- **Time:** O(log(m*n)) | **Space:** O(1)
-- **Idea:** Treat matrix as sorted 1D array; `mid -> matrix[mid // n][mid % n]`.
+- **Time:** O(m + n) | **Space:** O(1)
+- **Idea:** Start at top-right (`row = 0`, `col = cols - 1`). If current `== target` -> found; if `> target` move left (`col -= 1`); if `< target` move down (`row += 1`). Works because rows are left-to-right sorted and columns top-to-bottom sorted.
 - **Edge cases:** 1 row, 1 column, target smaller/larger than all.
-- **Note:** If rows & columns are sorted but next row doesn't start after previous row ends -> use **LC 240** staircase from top-right (O(m+n)).
+- **Watch the 3 common bugs:** start `row = 0` (not 1), first `if` must check `== target` (not `>`), and the second branch must not duplicate the first. E.g. pasted attempt had `if > target: return True` and duplicate `elif > target`.
+- **Alternative (LeetCode 74 row-major sorted):** flatten + binary search -> O(log(m*n)) time, O(1) space.
+- **Note:** If rows & columns are sorted but next row doesn't start after previous row ends -> still staircase works; binary search flatten only works if entire matrix is row-major sorted.
 
 ---
 
@@ -329,7 +328,7 @@ class Solution:
 | 2 | Climbing Stairs | DP / Fibonacci | O(n) | O(1) |
 | 3 | Two Sum | Hash map | O(n) | O(n) |
 | 4 | Word Search | Grid DFS + backtracking | O(R*C*4^L) | O(L) |
-| 5 | Search 2D Matrix | Binary search flattened | O(log mn) | O(1) |
+| 5 | Search 2D Matrix | Staircase (top-right) | O(m+n) | O(1) |
 | 6 | Two Sum II (sorted) | Two pointers | O(n) | O(1) |
 | 7 | 0/1 Knapsack | 1D DP reverse loop | O(nW) | O(W) |
 | 8 | Jump Game | Greedy max reach | O(n) | O(1) |
