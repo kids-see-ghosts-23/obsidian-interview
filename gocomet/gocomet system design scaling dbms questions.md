@@ -675,4 +675,180 @@ FOR UPDATE SKIP LOCKED;
 | CAP / PACELC | Under partition choose Consistency or Availability; else trade Latency vs Consistency |
 | BASE | Basically Available, Soft state, Eventual consistency — NoSQL/distributed systems alternative framing |
 
+---
+
+## 6. Reported system design & LLD questions — model answers
+
+> Format for each: **what they ask → clarifying questions → design/answer → deep dive/trade-offs**. Adapt length to time available.
+
+### 6.1 Design an RFQ / quotation system with British Auction bidding (Full-stack HLD + scalability)
+**Reported context:** GD Full Stack Developer Intern – Python (FastAPI) + React (12 Nov 2026), R2 System Design + Scalability; also the closest match to the 24h British Auction assignment. Full requirement + extension algorithm + complete DDL are in `gocomet hackathon british auction explained.md` (§0 schema, §3 algorithm). Here is how to present it as an HLD.
+
+**Clarify:** buyer creates RFQ with start/close/forced close + trigger window X + extension Y + trigger flags; suppliers submit quotes (carrier, freight/origin/destination charges, transit days, validity); public L1/L2/L3 ranking; automatic extension in last X minutes; never past forced close; listing + details pages + activity log. Assume single currency, server UTC, unauthenticated demo or simple role auth.
+
+**Functional requirements:** create RFQ (validation), list auctions (current lowest bid, current close, forced close, status), details (sorted bids/ranks, quote details, config, activity log), submit quote, auto-extend per triggers, enforce forced close, reject invalid bids.
+
+**Non-functional:** correctness under concurrent bids (no double extension/rank corruption), low read latency, auditability, high availability for reads; p95 bid submit < 300 ms in demo; transactional integrity > fancy features.
+
+**API:**
+```
+POST /api/v1/rfqs                  → create + validate; 201
+GET  /api/v1/rfqs?cursor=&status=  → listing
+GET  /api/v1/rfqs/{id}             → config + ranking + bids + activity + status
+POST /api/v1/rfqs/{id}/bids        → submit quote; executes extension engine; 201 + updated state/extension result
+GET  /api/v1/rfqs/{id}/activity    → optional separate feed
+WS/SSE /api/v1/rfqs/{id}/stream    → optional live updates; polling every 2–5s is fine
+```
+
+**Schema (summary):**
+- `rfqs(id, name, reference_id UNIQUE, bid_start_at, initial_bid_close_at, current_bid_close_at, forced_bid_close_at, pickup_service_date, trigger_window_minutes, extension_minutes, trigger_on_bid, trigger_on_any_rank_change, trigger_on_l1_change, created_at, updated_at)`
+- `bids(id, rfq_id FK, carrier_name, freight_charge, origin_charge, destination_charge, total_price, transit_time_days, validity_date, submitted_at, created_at)` — append-only history, CHECK total = sum of charges, CHECK charges >= 0, transit > 0.
+- `auction_extensions(id, rfq_id FK, bid_id UNIQUE FK, old_close_at, new_close_at, trigger_types, reason, created_at)` — append-only audit; `UNIQUE(bid_id)` enforces one +Y per bid event; CHECK `new_close_at > old_close_at`.
+- Indexes: `bids (rfq_id, total_price, submitted_at, id)`, `bids (rfq_id, carrier_name, submitted_at DESC)`, `auction_extensions (rfq_id, created_at)`.
+- **Ranking/L1/status are derived** from source-of-truth rows, not stored → can't go stale. (At huge scale derive a read model/cache, see below.)
+
+**Bid submission (single DB transaction):**
+1. `SELECT ... FROM rfqs WHERE id = :id FOR UPDATE` — lock this RFQ's row; different RFQs proceed in parallel.
+2. `now = DB/server UTC` (not client time); reject if before start, at/after current close, or at/after forced close.
+3. Validate quote fields; compute `total`; check supplier's new total is strictly lower than their own previous bid (assumption — document it).
+4. Snapshot ranking (latest bid per `carrier_name`, ordered by total ASC, submitted_at ASC, id ASC); insert bid; recompute ranking.
+5. If `now >= current_close - X minutes` (and before close): evaluate enabled triggers: bid received, any rank change, L1 supplier change. Collect reasons; **one +Y max per bid event** even if multiple triggers fire.
+6. `new_close = min(current_close + Y, forced_close)`; if `new_close > current_close`, update `rfqs.current_bid_close_at`, insert extension row with old/new close, reason, trigger types. If already at forced close, no actual extension row (optional capped log elsewhere).
+7. Insert bid/audit; commit. On error → rollback everything (no half-extended state).
+8. Return new state so UI shows toast: "Extended to 6:05 PM — bid received in last 10 minutes".
+
+**Time/status handling:** status derived on read: `ACTIVE` if started and `now < current_close`; `CLOSED` if `now >= current_close` and not at forced cap; `FORCE_CLOSED` if ended at forced close (`current_close == forced_close`); optional `UPCOMING` if before start. No cron is needed to flip status. If you want "auction closed" notifications, a Celery ETA task can send them, but it must **re-check** current close in DB because the auction may have extended — DB check in `submit_bid` is the only authority.
+
+**Caching / real-time at scale:**
+- Listing/detail reads: cache in Redis with short TTL (1–3 s) or a read model; **never** use cache for bid acceptance/close checks.
+- Leaderboard: indexed query is tiny per RFQ; optionally maintain Redis sorted set `ZADD rfq:{id}:bids score=total member=bid_id` (score needs careful encoding/tie-break; Postgres remains truth) for O(log n) rank reads at huge fan-out.
+- Live updates: WebSocket/SSE with Redis pub/sub backplane, or polling every 2–5 s; clients compute countdown from server-provided `current_bid_close_at` + `server_now` offset.
+- Do not serve critical post-write reads from an async replica (lag can show old close time/leaderboard); route to primary or wait for LSN.
+
+**Scale/failure discussion:**
+- Hot RFQ: all bids for one RFQ serialize on its row lock — that's correct and fine at hackathon scale (hundreds/thousands of bids); different RFQs scale horizontally. For extreme write throughput, partition/queue bids per RFQ (single-writer actor) and batch rank updates, but correctness first.
+- Read scale: index-backed leaderboard/list queries, replicas for listing, cache, archive old RFQs; `bids`/`extensions` append-only → partition by time if huge.
+- Idempotency: `Idempotency-Key` on bid submit + unique `(rfq_id, idempotency_key)` → network retry doesn't double-insert or double-extend.
+- Observability: bids/RFQ, extensions, p95 submit latency, lock waits, trigger counts; audit log gives full explainability.
+- Security: authenticate buyer/supplier, authorize supplier acts as their carrier, validate inputs server-side, rate-limit bid submissions, parameterised SQL.
+
+**One-liner trade-offs:** strong consistency per RFQ via row lock vs availability/latency; derived ranks vs stored ranks (derived avoids drift, costs sort per read); caching for reads vs authoritative transaction; one extension per bid event (simple, predictable) vs compounding triggers (rejected as exploit-prone).
+
+---
+
+### 6.2 Design a shipment tracking dashboard / logistics platform (GoComet domain)
+**Reported context:** GD Full Stack Intern (Nov 2026) R2 System Design + Scalability; GoComet product context (GoTrack/GoShipment).
+
+**Clarify:** B2B multi-tenant; shipper ops users see shipments/predictive ETAs/exceptions; carriers send tracking events via webhook/API; documents (invoice, BL, packing list); notifications; dashboard filters by status/lane/customer; read-heavy.
+
+**APIs:**
+```
+GET  /api/v1/shipments?cursor=&status=&lane_id=&q=&eta_from=&eta_to=
+GET  /api/v1/shipments/{id}                → summary + latest events + documents
+GET  /api/v1/shipments/{id}/events?cursor= → timeline (cursor pagination)
+POST /api/v1/internal/shipments/{id}/events → carrier webhook/internal ingestion (signature verified)
+POST /api/v1/shipments/{id}/documents/presign → signed upload URL
+GET  /api/v1/shipments/summary             → cached counts by status/exceptions
+```
+
+**Schema:**
+- `shipments(id, company_id, reference_no, shipper_id, carrier_id, lane_id, status, origin_port, dest_port, etd, eta, created_at, updated_at, version)` — current projection for fast reads.
+- `shipment_events(id, shipment_id, company_id, event_type, location, event_time, received_at, carrier_event_id, payload JSONB)` — append-only; `UNIQUE(carrier_id, carrier_event_id)` for dedupe.
+- `shipment_documents(id, shipment_id, company_id, key, filename, content_type, size, checksum, status, uploaded_at)`.
+- `companies/users` for tenancy; optional `lanes`, `ports`.
+- Indexes: `shipments (company_id, status, eta)`; `shipments (company_id, created_at DESC, id DESC)`; `shipment_events (shipment_id, event_time, id)`; `shipment_events` partition by month when huge; `(company_id, ...)` on every hot query to isolate tenants.
+
+**Write flow (carrier webhook):**
+1. Verify signature/token; parse payload; validate with Pydantic.
+2. Insert event with dedupe unique constraint (idempotent if carrier retries) and update `shipments` projection status/eta in **one transaction**; optionally write outbox row.
+3. Publish domain event asynchronously (outbox relay or Celery after commit) → notifications, exception detection, analytics.
+4. Respond **200/202 quickly** (<200 ms); never do heavy parsing or outbound calls inline.
+5. Invalid carrier retries: exponential backoff on their side; our dedupe ensures single effect; dead-letter for poison payloads.
+
+**Read flow:** dashboard uses indexed filters + keyset pagination on `shipments`; summary counts from Redis / counter table; detail reads shipment + recent events (limit N); list pages hit read replicas or cache. Full event history loaded via cursor.
+- Search by reference/container with Postgres trigram/full-text (`pg_trgm`/`tsvector` GIN) initially; OpenSearch if cross-entity faceted search is needed.
+- Documents/uploads via pre-signed multipart URLs, stored in object storage, metadata in DB; invoice parsing async via Celery (OCR/LLM), result `parsed_json JSONB` + status.
+
+**Real-time:** WebSocket/SSE for ops dashboard to show new events/exceptions. Multiple API instances → Redis pub/sub backplane; connection gateway authenticates JWT and subscribes to `company:{id}` channels. Polling fallback every few seconds. Ensure authorisation per company; never broadcast other tenants' events.
+
+**Scale/bottlenecks:** events table is the giant → time partitioning + archive; dashboard projection avoids `GROUP BY` over all events per load; read replicas for listing/reporting; cache summary; Celery workers scale independently; per-tenant rate limits so one carrier's webhook flood doesn't starve others (separate queues/bulkhead); multi-AZ DB + PITR backups; DR via cross-region replica.
+
+**Observability:** ingestion lag, webhook failure rate, duplicate rate, time-to-visible in dashboard, queue depth, DB slow queries, replication lag. Audit trail for status changes (who/what/when) separate from debug logs.
+
+**Trade-offs:** precomputed `shipments.status` projection can drift → single transaction with event insert + rebuildable from events; eventual notifications acceptable; replica reads can lag → route "just updated" reads to primary or show "syncing" indicator.
+
+---
+
+### 6.3 Design word suggestion / autocomplete for keyboards
+**Reported:** GfG – GoComet Backend Developer Internship + Full Time (Oct 2024), Round 3 System Design.
+**Clarify:** on-device vs server; suggestions for current prefix; top-k by frequency/recency; personalisation; multilingual; latency target (<50 ms ideally); offline support.
+**Core DS:** **Trie** (prefix tree) with node = `children{char: Node}`, `is_word`, `top_k` precomputed suggestions (word, score). Query: walk prefix in O(L) then return `top_k` at that node. Rank by score = α·global frequency + β·recency decay + optional personalisation. Compress via radix tree/DAWG for memory; alternatively hash map prefix → top-k.
+**Build & update:** offline batch job computes trie snapshot from typing/search logs (aggregate counts, sort, top-k per node), version it, push to app clients/edge and load server. Incremental updates via queue/streams update counts; periodic rebuild (e.g., hourly/daily) to keep trie consistent; blue/green versioned index files. Per-user personalisation small local trie/recent-words list merged at query time.
+**Architecture:** client local trie for instant common prefixes; API `GET /suggest?prefix=&locale=&limit=10` hits Redis cache → trie server / precomputed map; CDN for static snapshot chunks; server sharding by language/region or hash of prefix; popular prefix cache.
+**Quality:** typos via edit-distance/trigram fallback; next-word prediction separate model; cases/diacritics normalization; privacy — anonymise/aggregate logs, opt-in personalisation; handle new words/slang via incremental counts.
+**Trade-offs:** precomputed top-k makes reads O(L) but stale until rebuild; full personal trie expensive; always return sensible fallback (recent/popular word).
+
+**Code sketch (interview):**
+```python
+class TrieNode:
+    __slots__ = ("children", "top")
+    def __init__(self):
+        self.children = {}   # char -> TrieNode
+        self.top = []        # [(score, word)] precomputed top-k
+
+class Autocomplete:
+    def __init__(self, k=5):
+        self.root = TrieNode(); self.k = k
+    def add(self, word, score):
+        node = self.root
+        for ch in word:
+            node = node.children.setdefault(ch, TrieNode())
+        # simplest: rebuild top lists offline; online insertion can keep heap per node
+    def suggest(self, prefix):
+        node = self.root
+        for ch in prefix:
+            node = node.children.get(ch)
+            if not node: return []
+        return [w for _, w in node.top]
+```
+
+---
+
+### 6.4 Design a URL shortener
+**Reported:** OpenGrind – GoComet most asked in last 12 months (Dec 2026).
+**Clarify:** create short link + redirect; custom alias? expiry? analytics? read:write ratio is huge (100:1+); availability > strict consistency.
+**API:**
+```
+POST /api/v1/urls   {long_url, custom_alias?, expires_at?} → 201 {code, short_url}
+GET  /{code}         → 302 Location: long_url (301 if no analytics); 404 unknown/expired
+GET  /api/v1/urls/{code}/stats
+DELETE /api/v1/urls/{code}   (soft disable)
+```
+**Key generation:** base62 encode integer ID/counter; 7 chars ≈ 3.5 trillion. Counter allocated in ranges from DB sequence/Redis/Zookeeper to app nodes → no collisions, deterministic; add offset/shuffle to avoid guessable sequential aliases. Alternative hash(long_url + salt) and retry collision; or custom alias with UNIQUE constraint. Do not use random collision-prone 6-char strings at scale without uniqueness check/retry.
+**Schema:** `urls(id BIGINT PK, code TEXT UNIQUE NOT NULL, long_url TEXT NOT NULL, owner_id, created_at, expires_at, is_active BOOLEAN)` + `click_events` stream/aggregates. Index on `code` unique (also serves lookups).
+**Read flow:** `GET /{code}` → Redis cache `code → url` → DB on miss → cache with TTL → validate active/expiry → 302. Analytics: publish click event (Kafka/Redis Stream/Celery) asynchronously; aggregate counts periodically — don't write a DB row per click synchronously. 301 vs 302: 301 lets browsers cache (less load, inaccurate analytics); 302 keeps tracking.
+**Scale:** redirects read-heavy → Redis + read replicas or sharded PostgreSQL by hash(code) / ID ranges; app stateless behind LB; CDN can't cache arbitrary redirects unless edge key-value; rate-limit creation per API key/IP; scan/malware blocking via Safe Browsing/allowlist; cleanup expired links via lazy check + periodic job or TTL table; abuse reporting. Return 404 for disabled/expired (don't leak). If code→shard directory: small lookup table or deterministic shard = hash(code) % N.
+**Trade-offs:** sequential IDs compact but enumerable (offset/scramble); random codes need collision checks; strong consistency for custom alias uniqueness (DB unique constraint) vs eventual cache.
+
+---
+
+### 6.5 Design Google Maps
+**Reported:** GD – GoComet SDE (Oct 2023), system design round "design google map".
+**Clarify & scope:** pick 2–3: place search/geocoding, directions/routing, live traffic/ETA, map tiles. At scale: billions of tiles/day, huge road graph, location queries, updates.
+**High-level components:**
+```
+Client → API gateway / edge
+  ├→ Tile service → CDN (pre-rendered vector/raster tiles by z/x/y; immutable, cacheable)
+  ├→ Place/Search + Geocoding service → geospatial index (H3/geohash/S2/QuadTree + inverted text index / Elasticsearch)
+  ├→ Routing service → road graph + contraction hierarchies / A* / time-dependent weights
+  ├→ Traffic ingestion (Kafka/stream processing) → update edge speeds → routing + ETA service
+  └→ Location/live services (optional) → streaming updates, nearby search
+```
+**Place search:** index places by name/category + geo cell; query nearby via geohash/H3 cell + neighbor cells, filter/rank by distance, rating, personalisation; text match in inverted index; cache popular queries (prefix + city) in Redis; shard index by region.
+**Routing:** graph: nodes intersections, edges road segments with length, speed limit, one-way, turn restrictions; **Dijkstra** baseline, **A*** with straight-line heuristic; at planet scale precompute **contraction hierarchies / ALT landmarks** or partition-based routing; time-dependent edge weights from live traffic + historical patterns; cache frequent routes/CDN; return alternatives; ETA model uses historical speeds + live updates.
+**Tiles:** pre-render at zoom levels 0–20; served from CDN; versioned map data; only update affected tiles. Vector tiles reduce bandwidth.
+**Live traffic:** stream GPS probes/phone locations → aggregate speeds per segment (privacy-preserving/anonymised) → Kafka → stream processor → edge weights. Accept eventual consistency (seconds–minutes stale); availability preferred; degrade to historical speeds if live feed unavailable.
+**Scale/DR:** partition data by region/geo cell; replicate graph/index; read-only replicas; multi-region serving near users; routing across regions requires boundary graph connections; incremental map/traffic updates; monitor latency, tile cache hit ratio, routing p95, traffic lag.
+**Trade-offs:** exact shortest path with live traffic costs compute → precomputation/caching trade freshness; slightly stale ETA acceptable; offline maps snapshot trade freshness for availability.
+
 <!-- CONTINUE -->
