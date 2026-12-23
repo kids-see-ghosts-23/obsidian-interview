@@ -154,13 +154,13 @@ https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/
 
 ```python
 class Solution:
-    def twoSum(self, numbers: List[int], target: int) -> List[int]:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
         l, r = 0, len(numbers) - 1
         while l < r:
-            s = numbers[l] + numbers[r]
-            if s == target:
-                return [l + 1, r + 1]  # 1-indexed
-            if s < target:
+            total = numbers[l] + numbers[r]
+            if total == target:
+                return [l + 1, r + 1]
+            elif total < target:
                 l += 1
             else:
                 r -= 1
@@ -168,7 +168,7 @@ class Solution:
 ```
 
 - **Time:** O(n) | **Space:** O(1)
-- **Idea:** Sorted array -> if sum too small move `l` right, if too big move `r` left.
+- **Idea:** Sorted array -> if `total == target` return 1-indexed `[l+1, r+1]`; if `total < target` move `l` right; else move `r` left.
 - **Edge cases:** negatives, answer at ends, exactly one solution guaranteed.
 
 ---
