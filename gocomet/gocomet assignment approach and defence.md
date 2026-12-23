@@ -1,219 +1,335 @@
-# GoComet Assignment - Approach, Tech Stack & Defence (Simple + Defendable)
+# GoComet Assignment - Database Schema for a Large System (Approach + Defence)
 
-> One-page-ish speaking guide for the GoComet full-stack internship assignment discussion.
-> Aligned with the JD: **Python FastAPI + ReactJS + PostgreSQL** (plus **REST/JSON**, **Git**, **Docker/CI basics**; good-to-have **Neo4j**, **Celery + RabbitMQ/Redis**).
-> Rule: **only claim what is in your code.** Every answer = choice → reason → trade-off → what you'd change at scale.
+> Updated for the reported assignment: **design the database schema for a large system**.
+> Primary DB: **PostgreSQL**, aligned with the JD (**FastAPI + ReactJS + PostgreSQL + REST/JSON**; good-to-have **Neo4j**, **Celery + RabbitMQ/Redis**).
+> Rule: **choice → reason → trade-off → what changes at scale.** Only claim what you actually wrote in the ERD/DDL.
 
 ---
 
 ## 1. The 60-second answer (generic template — fill for tomorrow's prompt)
 
-> "The assignment was to build **[app in 1 line: e.g. a shipment/order tracker where users can create, search and update records]**. My approach was to keep the scope tight and finish a working vertical slice: **React frontend → FastAPI REST API → PostgreSQL** — the same stack as the JD.
+> "The assignment was to design the database schema for a large **[logistics / marketplace / whatever the prompt says]** system. I started from the **requirements and access patterns** — actors, core flows, expected read/write mix, data volume, retention and consistency needs — rather than jumping to tables.
 >
-> On the **frontend**, I used React with Vite and React Router. Server data (lists, filters, pagination) is handled with **[React Query / a small custom hook + fetch]**, local UI state with `useState`, and logged-in user in Context. I kept components small: page → list/table → form/detail, with loading, error and empty states.
+> I grouped the domain into bounded areas: **identity/tenancy, core domain entities, workflow/events, documents, billing, and audit**. Then I built the ERD: entities, relationships, cardinalities, primary/foreign keys and uniqueness rules. I normalized the write model to **3NF**, added constraints (FK, NOT NULL, UNIQUE, CHECK), and used **JSONB only for genuinely sparse/extensible attributes**, not core relational data.
 >
-> On the **backend**, I used FastAPI with Pydantic schemas and SQLAlchemy. I have separate request/response models, dependency injection for DB session and current user, JWT auth, consistent status codes and error shape, and paginated list endpoints.
+> For **PostgreSQL**, I designed indexes from the actual queries: tenant-scoped composite indexes, FK indexes, partial indexes for active/open records, and GIN/BRIN only where the data type justified it. Multi-tenancy is **shared schema with `tenant_id` on every tenant-owned table** and tenant-prefixed composite keys/indexes.
 >
-> For the **database**, I chose PostgreSQL because the data is relational (users, **[entity 1]**, **[entity 2]** with foreign keys). I added constraints, indexed the columns used in filters/sorts, and avoided N+1 queries.
+> For **large scale**, I documented the growth plan: **time-range partitioning for append-only event/audit tables, keyset pagination instead of deep OFFSET, read replicas for reporting, materialized views/summary tables for dashboards, archiving old partitions, connection pooling, and sharding only when a single primary is exhausted — with `tenant_id` as the shard key**.
 >
-> I tested the key API paths with pytest and FastAPI TestClient, added a README + `.env.example`, and documented the schema and API in a short HLD/LLD. With more time I'd add **[background job / file upload / Redis caching / tests / Neo4j for relationships]**."
+> I also covered **transactions and concurrency** (short transactions, optimistic versioning/row locks, idempotency keys, transactional outbox for reliable events), and **zero-downtime migrations** with Alembic using expand-contract. The FastAPI backend maps to it with SQLAlchemy + Pydantic schemas, and React consumes paginated REST endpoints backed by those indexes. I've documented the trade-offs and what I'd verify with `EXPLAIN ANALYZE` on seeded data."
 
 **20-second version:**
-> "React + FastAPI + PostgreSQL, matching the JD. Simple layered backend, React Query for server state, local state for forms, PostgreSQL with proper FKs and indexes, JWT auth, paginated APIs, tested key paths. I prioritized a working, explainable core over extra features."
+> "Requirement + access patterns first → ERD in 3NF with full constraints → PostgreSQL with tenant-scoped composite/partial indexes chosen from queries → scale via time partitioning, keyset pagination, read replicas, summary tables, and sharding by tenant only when needed. Trade-offs documented."
 
 ---
 
-## 2. How I approach any assignment (say this if asked "walk me through your process")
+## 2. Step-by-step approach (say this if asked "walk me through how you designed it")
 
-1. **Clarify requirements & freeze scope** — list must-have user flows (login, create, list/search, update/delete, one differentiator). Write down what I'm deliberately *not* doing.
-2. **Design the data first** — 2–3 core entities + relationships + constraints, then API contract (endpoints, request/response, status codes).
-3. **Build vertical slice end-to-end** — auth + one core flow works across UI, API, DB before adding anything else.
-4. **Add one differentiating feature** — e.g. file upload, background export/email, search/filter, dashboard summary, status polling.
-5. **Harden** — validation, error/loading/empty states, edge cases, N+1/index checks, tests on critical paths.
-6. **Ship** — README, `.env.example`, seed script, optional Docker Compose, deploy, HLD/LLD (1–2 pages), demo video if asked.
-7. **Review what I'd improve with more time** — say it before they ask; shows scope awareness.
-
-**Timebox rule:** working MVP first, polish second, extra features only if the core is stable.
-
----
-
-## 3. Stack choices — defendable answers (why / trade-off / when to change)
-
-| Area | What I chose | Why (defendable) | Trade-off I accept | When I'd change |
-|---|---|---|---|---|
-| Frontend | **React + Vite** | Component model, fast dev server/build, matches JD "ReactJS" | SPA needs manual SEO/meta if public; no SSR | Need SEO/SSR → Next.js |
-| Routing | React Router | Standard SPA routing, protected routes | Client-side auth guard is UX only; API must enforce auth | — |
-| Server state | **TanStack React Query** (if used) | Caching, loading/error/refetch, invalidation after mutation; less boilerplate | Extra library + learning curve | Tiny app → custom fetch hook is fine |
-| Local state | `useState` / `useReducer` | Form fields, modal, filter drafts are page-local; keep state close to where it's used | Prop drilling in deep trees | Many cross-page client states → Context/Zustand/Redux |
-| Global state | Context for auth/user only | Only user session is truly app-wide | Context re-renders consumers; don't put server data in it | Complex client state graph → Redux Toolkit / Zustand |
-| API calls | `fetch` wrapper or Axios + JSON | Single place for base URL, auth header, error parsing | Manual retry/caching unless React Query used | Large app → React Query + generated client |
-| Backend | **FastAPI** | Async, Pydantic validation, auto OpenAPI/Swagger docs, dependency injection, matches JD + Python | Less batteries-included than Django (auth/admin built manually) | Need full admin/ORM auth out of the box → Django |
-| ORM / DB layer | **SQLAlchemy 2.0 + Alembic** (or `create_all` + seed for haste) | Explicit models/relationships, migrations, works with Postgres | More setup than raw SQL | Complex analytics → raw SQL for heavy queries |
-| Database | **PostgreSQL** | Relational data, FKs/constraints/transactions, strong indexing, matches JD | Less schema-flexible than MongoDB → migrations needed | Document-only data → MongoDB; highly connected graph → Neo4j |
-| Auth | JWT (Bearer) + password hashing (bcrypt) | Stateless, simple for SPA + API; easy to explain | Token storage/expiry/revocation; localStorage is XSS-prone | Higher security → short access token + refresh token in httpOnly cookie, or server sessions |
-| Validation | Pydantic schemas + React form checks | Backend is source of truth; frontend gives fast feedback | Two places to maintain rules | Shared schema/OpenAPI generated client |
-| Background work | FastAPI `BackgroundTasks` for small jobs (or simple sync) | No extra infra for assignment; works for email/export demo | Not reliable across restarts/no retry | Production → **Celery + Redis/RabbitMQ** |
-| Cache | Optional Redis | Cache repeated read-heavy endpoints, sessions, rate limits | Invalidation complexity; stale data risk | Only if measured bottleneck; small app → Postgres enough |
-| Graph | **Neo4j only if needed** (good-to-have in JD) | Great for multi-hop relationships (supplier → shipment → route → invoice) | Extra service + sync complexity | Only if core queries are deep graph traversals; otherwise Postgres FKs are simpler |
-| Infra | Git + README + `.env.example` + Docker Compose; GitHub Actions optional | Reproducible setup, clean history, envs not hardcoded | Docker adds setup time | — |
-
-**Golden phrasing:** *"I picked X because the data/flow is Y; the trade-off is Z; if the requirement became W, I'd switch to V."*
-
----
-
-## 4. React — "everything about it" (what to say)
-
-### Component & data flow (keep this answer simple)
-- **Page components** (`LoginPage`, `ListPage`, `DetailPage`, `EditForm`) own layout + data fetching hooks.
-- **Reusable components** (`Button`, `Input`, `Table`, `Modal`, `Pagination`) receive props; keep them presentational.
-- **API layer** in `src/api/` — one client wrapper handles base URL, auth header, JSON, error parsing. No `fetch` scattered in components.
-- **State split (this is the key answer):**
-  1. **Server state** — data owned by backend (lists, detail, user): **[React Query hooks / custom fetch hooks]**.
-  2. **Local UI state** — form inputs, modal open, filter draft: `useState` / `useReducer`.
-  3. **Global client state** — auth user/token: small `AuthContext` + protected route.
-- **Why not Redux?** "The app was small; server state was handled by React Query and only auth was global, so Redux would add boilerplate without benefit. For complex cross-cutting client state I'd use Redux Toolkit or Zustand."
-
-### Effects / fetching (defendable in experience)
-- If using **React Query**: `useQuery(['items', filters], fetchFn)` for reads; `useMutation` + `queryClient.invalidateQueries(['items'])` after create/update/delete; shows loading/error/empty.
-- If using **plain fetch hooks**: `useEffect` with `AbortController` cleanup, dependency on filters, local `loading/error/data` flags, no setState after unmount; manual cache invalidation via refetch.
-- **Search/filter:** debounce text input (~300ms), send filters + pagination to backend (server-side filtering, not filtering only on client), keep page reset to 1 when filters change.
-- **Errors:** form validation inline; API error shown per action; React Query `error` state / error boundary for render failures; don't swallow errors.
-
-### React performance (say only what you measured/implemented)
-- Server-side pagination + filtering to avoid sending large lists.
-- Debounced search + cancel previous requests.
-- Stable `key` in lists (use id, not index for mutable lists).
-- Code splitting per route (`React.lazy`/dynamic import) if bundle matters.
-- `useMemo`/`useCallback` only where needed (e.g., heavy derived data or memoized children) — don't overclaim premature optimization.
-- Avoid blocking main thread for heavy work; show loaders/skeleton; accessible responsive layout.
-
-### Styling / UX
-- **[Tailwind / plain CSS modules]** for simple responsive layout.
-- Loading, error, empty states for every async view; disabled submit while pending; toasts for success/failure; keyboard-accessible forms and labels.
+1. **Clarify scope & assumptions**
+   - Actors/roles, core user flows, must-have entities.
+   - Read/write ratio, list/search/dashboard queries, multi-tenant or single company.
+   - Volumes: tenants, records/day, rows/year, retention (e.g. "50M events/year"), latency needs.
+   - Consistency requirements (money/inventory vs analytics), compliance/PII.
+   - Explicitly list **out of scope** (e.g. full-text search service, data warehouse).
+2. **Domain model before tables**
+   - Nouns → entities; verbs → relationships/workflows; cardinalities (1:1, 1:N, M:N with junction table).
+   - Group into bounded areas (see §3) so the ERD is readable.
+   - Choose aggregate boundaries: what must be written atomically in one transaction.
+3. **Keys & identity**
+   - Surrogate PK on every table (`id`), natural keys as `UNIQUE` constraints (e.g. `(tenant_id, shipment_no)`).
+   - Pick **UUIDv7/ULID** (ordered, globally unique, safe for distributed/API exposure) or **bigint identity** (smaller, faster indexes, simpler). State trade-off; don't mix randomly.
+   - `tenant_id` on every tenant-owned table (even child tables that could reach tenant via join — avoids joins in authorization and enables tenant-prefixed indexes/partitioning).
+   - `idempotency_keys` / unique external IDs for webhook/retry safety.
+4. **Normalize first (3NF)**
+   - Separate reference/lookup tables (statuses, currencies, roles) or `TEXT + CHECK` for simple low-churn sets.
+   - Master data separated from transactional data; audit/event tables append-only.
+   - Denormalize only with a named reason: read performance, snapshot correctness (e.g. price at order time), or audit immutability.
+5. **Constraints are part of the design**
+   - `NOT NULL`, `FOREIGN KEY` with deliberate `ON DELETE` (`RESTRICT` default; `CASCADE` only for true child rows), `UNIQUE`, `CHECK` (amount >= 0, valid status/period), partial unique indexes (`WHERE deleted_at IS NULL`).
+   - DB constraints are the last line of defense; app validation (Pydantic) is UX, not a replacement.
+6. **Index from access patterns, not from columns**
+   - Write each important query first (`WHERE`, `JOIN`, `ORDER BY`, `LIMIT`), then design the index.
+   - Composite order: **equality columns first, then range/sort column** — e.g. `(tenant_id, status, created_at DESC)` for `WHERE tenant_id=? AND status=? ORDER BY created_at DESC`.
+   - FK columns get indexes (Postgres does not auto-index FKs).
+   - Partial indexes for common subsets (`WHERE status IN ('open','overdue')`); covering `INCLUDE` only when it removes heap fetches; GIN for JSONB/arrays/FTS/trgm; BRIN for huge append-only time-ordered tables.
+   - Every extra index costs write throughput + storage — justify each one.
+7. **Lifecycle, audit, concurrency**
+   - `created_at`/`updated_at` (`timestamptz`), soft delete `deleted_at` (with partial indexes/uniques) or status/archive for immutable records.
+   - Append-only events/audit log; transactional outbox for reliable integration events.
+   - Short transactions, optimistic locking (`version` column) or `SELECT ... FOR UPDATE` for contested rows, unique constraints for idempotency, consistent lock order.
+8. **Scale & operations plan** (see §6)
+   - Partition append-only/time-series tables; archive/detach old partitions; keyset pagination; read replicas for reporting; materialized views for dashboards; PgBouncer; caching; sharding only with a clear shard key.
+9. **Validate & document**
+   - Run DDL on real PostgreSQL, seed representative data, run key queries with `EXPLAIN ANALYZE`.
+   - Document ERD, table dictionary, access-pattern → index mapping, assumptions, capacity math, trade-offs, and what you'd test at higher volume.
 
 ---
 
-## 5. FastAPI — "everything about it"
+## 3. Large-system schema blueprint (generic bounded areas)
 
-- **Layering:** routes (`APIRouter` per module) → service/business logic → SQLAlchemy models; Pydantic schemas for input/output separate from ORM models.
-- **Dependency injection:** `Depends(get_db)` for session, `Depends(get_current_user)` for authenticated routes; role checks for admin-only actions.
-- **Validation:** Pydantic request models (`EmailStr`, constraints) auto-return 422; response models prevent leaking password hashes.
-- **Auth:** signup hashes password (bcrypt); login verifies and returns JWT; protected routes validate `Authorization: Bearer`; ownership check before returning/updating records (403/404).
-- **REST/JSON conventions:** `GET`, `POST` → 201, `PUT/PATCH` → 200, `DELETE` → 204; 400 bad request, 401 unauthenticated, 403 forbidden, 404 missing, 409 conflict/duplicate, 422 validation; consistent error body e.g. `{"detail": "..."}` (or custom error shape).
-- **CORS:** allow frontend origin from env; not `*` in production.
-- **Pagination/filtering/sorting:** query params `page`, `pageSize` (capped), `search`, `sort`; SQLAlchemy `limit/offset`; return `{items, total, page, pageSize}`.
-- **Async correctness:** if using sync SQLAlchemy, keep route handlers `def` (FastAPI runs them in threadpool); if using `async def`, use async DB driver/session (don't block the event loop with sync I/O). Say honestly which one you used.
-- **Errors:** global exception handlers → clean JSON, log stack traces server-side; no internal traceback returned to client.
-- **Config/secrets:** `.env` + Pydantic Settings; never commit secrets; `.env.example` in repo.
-- **Docs:** FastAPI's `/docs` OpenAPI — mention it as a benefit of FastAPI.
+Adapt entity names to the actual prompt; this structure covers most large operational systems.
 
----
+| Area | Typical tables | Key design points |
+|---|---|---|
+| **Tenancy & identity** | `tenants`, `users`, `memberships(tenant_id,user_id,role)`, `roles/permissions` or role column, `sessions/refresh_tokens`, `api_keys` | Global user identity vs tenant membership M:N; unique `(tenant_id, email)` or global email with memberships; tenant-scoped authorization |
+| **Core domain** | Depends on prompt — e.g. `shipments`, `orders`, `quotes/rfqs`, `vendors/customers`, `products` | Surrogate PK + business-number unique per tenant; status; money as `bigint` minor units + `char(3)` currency (or `numeric(12,2)`); refs to tenant/owner; `version` column |
+| **Workflow / children** | `shipment_legs`, `shipment_events`, `order_items`, `assignments`, `status_history` | Junction/line tables use composite unique or PK; append-only event tables never updated in place |
+| **Documents / media** | `documents(id, tenant_id, entity_type, entity_id, storage_key, mime, size_bytes, checksum, uploaded_by, created_at)` | Metadata in Postgres; blobs in object storage (S3/GCS) — never large BYTEA in the OLTP DB |
+| **Billing** | `invoices`, `invoice_lines`, `payments`, `quotes` | Integer minor units or `numeric`; unique invoice number per tenant; partial index for open/overdue; immutable posted records (credit notes instead of edits) |
+| **Events / audit** | `audit_logs`, `shipment_events`, `outbox_events` | Append-only, range-partitioned by month; no cascading deletes; worker consumes outbox |
+| **Config / extensibility** | `tenant_settings`, JSONB `metadata` columns where sparse | Keep tenant-varying config out of rigid columns; don't hide relational fields in JSONB |
 
-## 6. PostgreSQL — schema, indexing, performance
-
-### Schema (generic)
-- `users(id PK, email UNIQUE NOT NULL, password_hash, role, created_at)`
-- Entity tables (`shipments`, `orders`, `quotes`, etc.) with `id PK`, `user_id/org_id FK`, status, timestamps, amount/fields.
-- Child/audit table if needed (status history, items) → FK with `ON DELETE CASCADE`/restrict chosen deliberately.
-- Constraints: `NOT NULL`, `UNIQUE`, `CHECK` (e.g. status in allowed values or amount >= 0), FKs enforced.
-
-### Indexing answer (this is always asked)
-- Index FKs used in joins/filters (Postgres does **not** auto-index FK columns).
-- Index columns used in `WHERE`, `ORDER BY`, `JOIN`: e.g. `(user_id, created_at DESC)` for "my items newest first"; composite `(status, created_at)` for "filter by status, sort by date".
-- Don't index every column: indexes speed reads but add write/storage/planner cost; low-selectivity columns (boolean) often not worth single-column index.
-- Unique constraint creates an index — covers `email` lookup.
-- **Query shape matters:** use `LIKE 'abc%'` or trigram/full-text search for text; `ILIKE '%abc%'` doesn't use a normal b-tree index well — say honestly if your search is simple and what you'd add at scale (`pg_trgm` or a search engine).
-- **At 1M rows:** server-side pagination + indexes on filter/sort columns; avoid `SELECT *`; avoid N+1 (use SQLAlchemy `selectinload`/`joinedload` or one join query); avoid deep `OFFSET` (slow) → keyset/cursor pagination `(created_at, id)`; use `EXPLAIN ANALYZE` to verify index usage; cache read-heavy aggregates; read replica if traffic grows.
-
-### Transactions & consistency
-- Multi-step writes (create order + items + status history) inside one transaction; rollback on failure.
-- Unique constraints handle race conditions (duplicate signup/email) → catch and return 409.
-- Pick `updated_at` via ORM `onupdate`/DB trigger; pagination stable ordering with a tiebreaker (`id`).
-
-### SQL questions to be ready for
-- `JOIN` types (INNER/LEFT), `GROUP BY` + `HAVING`, aggregate counts for dashboard, `ORDER BY` + `LIMIT/OFFSET`, subqueries/CTEs, window function basics (`ROW_NUMBER`).
-- "Find users with no orders" → `LEFT JOIN ... WHERE orders.id IS NULL` or `NOT EXISTS`; explain why `NOT IN` with NULLs is risky.
+**Multi-tenancy choice to defend:**
+> "Shared schema, shared database: `tenant_id` on every tenant-owned row, composite unique keys `(tenant_id, business_key)`, and every list index prefixed with `tenant_id`. That keeps migrations and cross-tenant operations simple for a SaaS. Trade-off: one noisy tenant can affect others → mitigate with connection limits/rate limits, and large tenants can move to a dedicated DB/shard later. Dedicated DB-per-tenant means thousands of schemas/migrations and harder global reporting; I wouldn't start there."
+> Optionally mention **Row-Level Security (RLS)** as defense-in-depth: set `app.tenant_id` per transaction and reset on pooled connections; app still filters by `tenant_id` because RLS with transaction pooling adds operational complexity.
 
 ---
 
-## 7. "How did you make the API responsive?" (the exact answer they expect)
+## 4. Worked example — GoComet-style logistics platform (adapt to prompt)
 
-1. **Server-side pagination/filtering/sorting** — never load whole table to the client.
-2. **Indexes matching filters/sorts** + verify query plan.
-3. **Avoid N+1** — eager-load relationships / single join query; select only needed columns.
-4. **Async non-blocking** — use async HTTP/DB if going async; external calls with timeout; don't block event loop.
-5. **Limit payload** — response models, no password hashes, compact JSON.
-6. **Cache where it makes sense** — Redis for repeated read-heavy queries/dashboard summary; mention invalidation and that I wouldn't add it without measuring.
-7. **Move slow work out of request** — file processing/email/report → background task; production → Celery + Redis/RabbitMQ with retries.
-8. **Frontend side** — debounce search, cancel stale requests, React Query caching/staleTime, loaders, route code splitting.
-9. **Measured with** browser Network tab/API timings and `EXPLAIN ANALYZE` on the slow query.
+**Entities**
+- `tenants` — freight forwarders/enterprise customers (tenant).
+- `users`, `memberships` — global users, tenant-scoped roles (`admin`, `ops`, `viewer`).
+- `vendors` / `customers` — carriers, suppliers, buyers per tenant.
+- `shipments` — central order/consignment record (status, origin/destination, cargo, owner, money).
+- `shipment_legs` — multi-leg routing (sequence, mode, carrier, origin/destination, ETD/ETA).
+- `shipment_events` — tracking/status events (append-only, high volume).
+- `quotes` (+ `quote_lines`) — RFQ responses from vendors (validity window, amount, currency).
+- `invoices` (+ `invoice_lines`) and `payments` — billing.
+- `documents` — BOL/invoice PDFs metadata.
+- `audit_logs` — who changed what.
+- `outbox_events` — events to publish to Celery/RabbitMQ/Redis for notifications/indexing/Neo4j sync.
 
-**"What happens at 10x traffic?"**
-> "First find the bottleneck by measuring. Make FastAPI stateless and run multiple workers behind a load balancer; pool DB connections (PgBouncer at scale); add Redis caching for hot reads; move slow jobs to Celery; use read replicas for heavy reads; rate-limit auth/search; put static assets on a CDN and files on object storage; add monitoring. I wouldn't add these on day one — I'd add them when the bottleneck is real."
+**Core DDL snippet (Postgres)**
+
+```sql
+CREATE TABLE tenants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE memberships (
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('admin','ops','viewer')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, user_id)
+);
+CREATE INDEX memberships_user_idx ON memberships (user_id);
+
+CREATE TABLE shipments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  shipment_no TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft','booked','in_transit','delivered','cancelled')),
+  amount_minor BIGINT NOT NULL CHECK (amount_minor >= 0),
+  currency CHAR(3) NOT NULL,
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  version INT NOT NULL DEFAULT 0,
+  UNIQUE (tenant_id, shipment_no)
+);
+
+-- list: tenant + optional status filter, newest first, active only
+CREATE INDEX shipments_tenant_created_idx
+  ON shipments (tenant_id, created_at DESC, id DESC)
+  WHERE deleted_at IS NULL;
+CREATE INDEX shipments_tenant_status_created_idx
+  ON shipments (tenant_id, status, created_at DESC)
+  WHERE deleted_at IS NULL;
+CREATE INDEX shipments_tenant_idx ON shipments (tenant_id);
+
+-- append-only tracking events, monthly partitions
+CREATE TABLE shipment_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY,
+  tenant_id UUID NOT NULL,
+  shipment_id UUID NOT NULL REFERENCES shipments(id),
+  event_type TEXT NOT NULL,
+  payload JSONB NOT NULL DEFAULT '{}',
+  occurred_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (id, occurred_at)          -- partition key must be in PK
+) PARTITION BY RANGE (occurred_at);
+-- + CREATE TABLE shipment_events_2026_12 PARTITION OF shipment_events
+--     FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
+
+CREATE INDEX shipment_events_timeline_idx
+  ON shipment_events (tenant_id, shipment_id, occurred_at DESC);
+
+CREATE TABLE invoices (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  shipment_id UUID REFERENCES shipments(id),
+  invoice_no TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft','open','paid','overdue','void')),
+  total_minor BIGINT NOT NULL CHECK (total_minor >= 0),
+  currency CHAR(3) NOT NULL,
+  due_date DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, invoice_no)
+);
+-- partial index: only open/overdue invoices matter for collections
+CREATE INDEX invoices_open_due_idx
+  ON invoices (tenant_id, due_date)
+  WHERE status IN ('open','overdue');
+
+CREATE TABLE audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY,
+  tenant_id UUID NOT NULL,
+  actor_id UUID,
+  entity_type TEXT NOT NULL,
+  entity_id UUID NOT NULL,
+  action TEXT NOT NULL,
+  diff JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+```
+
+**Index reasoning to speak out loud**
+- Every tenant query starts with `tenant_id`; composite indexes put equality columns first, then sort (`created_at DESC`), plus `id` tiebreaker for stable keyset pagination.
+- FK columns indexed: `memberships(user_id)`, `shipments(tenant_id)`, line/child tables' parent IDs, `shipment_events(tenant_id, shipment_id, ...)`.
+- Partial indexes for hot subsets (`WHERE deleted_at IS NULL`, `status IN ('open','overdue')`) reduce index size and write cost.
+- `shipment_events` and `audit_logs` are append-only → range partition by time, easy archive/drop old partitions; query always includes time range.
+- JSONB only in `payload`/`diff`; GIN index only if we query inside payload (normally we don't).
+- Unique constraints `(tenant_id, shipment_no)` / `(tenant_id, invoice_no)` protect duplicates and also serve lookup queries.
+- Money stored as integer minor units + currency code (or `numeric(12,2)`); never `float`. Timestamps `timestamptz` (UTC).
 
 ---
 
-## 8. Security & validation basics (quick lines)
-- Passwords hashed (bcrypt/argon2), never returned in responses.
-- Backend enforces auth + ownership on every route, not just hiding buttons in React.
-- Validate/sanitize input with Pydantic; ORM parameterized queries prevent SQL injection.
-- CORS restricted to frontend origin; secrets in env; HTTPS in deploy.
-- Don't expose internal error details; rate-limit login if time allows.
-- File uploads: validate size/type, store outside webroot/object storage, never trust filename.
+## 5. Transactions, concurrency & reliability
+
+- **Atomic writes:** e.g. creating a shipment with legs + initial event + outbox event in **one transaction**; rollback on any failure.
+- **Concurrency:** optimistic locking with `version INT` (`UPDATE ... WHERE id=? AND version=?`) for edit conflicts; `SELECT ... FOR UPDATE` when a row must be locked (e.g. available capacity); lock rows in consistent order to avoid deadlocks.
+- **Idempotency:** unique key on `(tenant_id, idempotency_key)` or external provider event ID so retries/webhooks don't double-create.
+- **Transactional outbox:** write `outbox_events` row in same transaction as business change; a worker publishes to RabbitMQ/Redis/Celery and marks published. Avoids "DB committed but event lost".
+- **No hot counters:** don't update one dashboard counter row on every event; append events and aggregate via summary table/materialized view/async job.
+- **Isolation:** default READ COMMITTED is enough for most OLTP; use stronger isolation or explicit locks only where invariants demand it — state trade-off.
+- **Soft delete:** `deleted_at` + partial unique/indexes; preserve history/audit. Do not cascade-delete financial/audit rows (`RESTRICT`).
 
 ---
 
-## 9. Testing, Git, Docker, CI (JD alignment)
-- **Backend tests:** `pytest` + FastAPI `TestClient` — auth flow, create/list/update, validation error, unauthorized access, ownership check, 404. Use a test DB (SQLite or test Postgres schema) and tear down.
-- **Frontend:** at least manual happy path + error path; if time, 2–3 component tests with Vitest + React Testing Library (form validation, list render, error state). Don't claim coverage you don't have.
-- **Git:** small meaningful commits, `.gitignore` for `.env`/`node_modules`/`__pycache__`, main branch works.
-- **Docker:** Dockerfile for API, Compose for Postgres + API + frontend optional; README explains one-command start. No secrets baked into images.
-- **CI basics:** GitHub Actions running lint/tests on push if set up; honest "not set up, would add" is fine.
-- **Deliverables mention:** README (setup, env vars, API overview, screenshots), `.env.example`, seed script, short HLD/LLD, deployed URL/demo if available.
+## 6. Scaling a large schema (answer for "what happens at 1M / 100M / 1B rows?")
+
+1. **Measure first** — `pg_stat_statements`, `EXPLAIN (ANALYZE, BUFFERS)`; find sequential scans, N+1 queries, missing indexes, slow sorts.
+2. **Indexes that match workload** — composite/partial/covering; avoid over-indexing write-heavy tables; consider BRIN for huge append-only timestamp tables.
+3. **Keyset/cursor pagination** — `WHERE (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT 50`; avoid large `OFFSET` (scans + discards). Cursor returned to React as `nextCursor`.
+4. **Partition big tables** — RANGE by month for events/audit/outbox; drop/detach/archive old partitions to cold storage; partition maintenance plan. Remember Postgres requires partition key in PK/unique constraints.
+5. **Read replicas** — route reporting/read-only/exports off the primary; accept replication lag; writes stay on primary. Use separate pool for analytics.
+6. **Materialized views / summary tables** — dashboard aggregates refreshed periodically (`REFRESH MATERIALIZED VIEW CONCURRENTLY` needs unique index); trade-off: staleness vs speed.
+7. **Archival & retention** — PII/data-retention policy; delete/export by tenant; move cold data to object storage/warehouse.
+8. **Connection management** — PgBouncer transaction pooling; don't hold DB sessions open; keep transactions short.
+9. **Search** — start with Postgres FTS (`tsvector` + GIN) or `pg_trgm` for wildcard names/numbers; external search engine only if relevance/scale demands.
+10. **Caching (Redis)** — hot read-heavy responses/dashboard aggregates, rate limits, session/token revocation; invalidate on writes; never source of truth.
+11. **Async work (Celery + Redis/RabbitMQ)** — exports, notifications, document processing, integration sync; status table in Postgres for job progress.
+12. **Sharding** — last resort. Choose shard key that keeps most queries single-shard (**`tenant_id`** for multi-tenant SaaS; avoid sharding by timestamp if tenants are active). Cross-tenant analytics → warehouse/read replica. `tenant_id` hash sharding scales writes; huge tenants may need dedicated shard/DB. Vanilla Postgres has no built-in sharding (use Citus/app-level); mention operational cost and resharding pain.
+13. **Noisy tenant isolation** — per-tenant rate limits/quotas, separate heavy tenant to dedicated DB/shard; monitor per-tenant usage.
+14. **Neo4j (good-to-have)** — only if the product's core value is multi-hop relationship traversal (e.g. supplier → shipment → route → invoice graph / recommendation); keep Postgres as source of truth and sync via outbox/CDC. Otherwise FKs + joins are enough.
+
+**Capacity sanity example (state assumptions):** 100k events/day ≈ 36.5M rows/year; event row ~400 bytes + index overhead ≈ ~20–30 GB/year → monthly partitions ~3M rows each; archive partitions > 12–18 months. (Use arithmetic, not invented precision; say "order of magnitude".)
 
 ---
 
-## 10. Challenge / feedback questions — how to answer without folding or arguing
+## 7. Zero-downtime migrations & operations (bonus points)
 
-If they challenge a choice ("why not MongoDB?", "this query will be slow", "why no queue?"):
-1. **Acknowledge + restate the concern** — "That's fair — with a very large dataset that filter could get slow."
-2. **Answer with your reasoning + evidence** — "For this schema the data is relational and I needed constraints/joins; I indexed `(user_id, created_at)`, so the common list query uses an index."
-3. **Concede the limit honestly** — "If the requirement were schema-flexible documents or multi-hop relationships, Postgres alone wouldn't be my first pick; I'd consider MongoDB/Neo4j."
-4. **Propose the concrete fix** — "For deeper pages I'd switch OFFSET pagination to keyset pagination, and add Redis caching for the dashboard query."
-5. **If you truly missed something:** "You're right, I didn't handle X. I'd fix it by Y and add a test for it." — confidence + honesty beats bluffing.
-
-**Never:** argue that your way has no trade-offs, claim production experience with something you only read about, or invent metrics. Say "I haven't measured that, but my expectation is..."
-
----
-
-## 11. Quick Q&A bank (one-line answers)
-
-1. **Why FastAPI over Flask/Django?** Pydantic validation + auto OpenAPI + dependency injection + async support; Django is heavier but gives admin/auth out of the box; Flask is minimal but I'd wire validation/docs myself.
-2. **Why PostgreSQL over MongoDB?** Relational entities with FKs/constraints/transactions and joins; if data were document-shaped or schema truly flexible, MongoDB would fit better.
-3. **Why React Query over useEffect fetch?** Handles cache, loading/error, refetch, invalidation after mutations; avoids manual race conditions. If app is tiny, a custom hook + AbortController is acceptable.
-4. **Why Context and not Redux?** Only auth is global; server state is in React Query, forms are local. Redux adds boilerplate without a state problem to justify it.
-5. **How do you handle loading/error/empty?** Every async view has three explicit states + disabled pending buttons; API errors surfaced, not swallowed.
-6. **How is auth done?** bcrypt hashed passwords, JWT on login, `Depends(get_current_user)` on protected routes, ownership checks, 401/403.
-7. **How do you avoid N+1?** Eager loading (`selectinload`/`joinedload`) or a join query; inspect SQL logs/query count.
-8. **How would you add file upload?** Multipart upload → validate size/type → store in object storage/local volume → save metadata in Postgres → async processing/status polling if needed.
-9. **How would you add a background job?** FastAPI BackgroundTasks for a simple demo; in production Celery workers + Redis/RabbitMQ broker with retries and task status, because in-process background tasks aren't durable.
-10. **Where would Redis fit?** Caching hot read responses/dashboard aggregates, rate limiting, sessions, or as Celery broker; trade-off is invalidation/staleness.
-11. **Where would Neo4j fit?** Multi-hop relationship queries (supplier → shipment → route → invoice) where depth/relationship traversal is the core; otherwise Postgres FKs are simpler and sufficient.
-12. **What did you cut and why?** List 2–3 explicit non-goals (e.g., forgot-password email, admin analytics, full RBAC) and why the core mattered more in the timebox.
-13. **Hardest bug?** "I hit [bug], checked [logs/network/repro], root cause was [X], fixed by [Y], added [test]." Prepare one real example.
-14. **What would you do with 1 more day?** Add tests for edge cases, keyset pagination, better validation/headers, deployment polish, one extra feature with real value — not UI decoration.
-15. **How would you scale this?** Stateless API workers + load balancer, connection pooling, Redis cache, Celery for jobs, read replica, object storage/CDN — added when measured bottleneck appears.
+- **Alembic** versioned migrations for FastAPI/SQLAlchemy.
+- **Expand → migrate → contract:** add new nullable column/table → deploy code writing both → backfill in batches → switch reads → drop old column/table later.
+- **Safe index/constraint creation:** `CREATE INDEX CONCURRENTLY` (cannot run inside a transaction block); `ADD CONSTRAINT ... NOT VALID` then `VALIDATE CONSTRAINT` to reduce lock time on big tables.
+- **Backups/DR:** automated snapshots + PITR (WAL archiving); test restore, not just backup.
+- **Least privilege:** app role has DML only, migrations role owns DDL; read-only role for replicas/reporting.
+- **PII/security:** classify personal data columns, restrict access, mask in logs, retention/deletion process; encryption at rest/in transit.
+- **Observability:** slow query logs, `pg_stat_statements`, replication lag, connection pool saturation, partition sizes, bloat/vacuum monitoring.
 
 ---
 
-## 12. What to physically submit (checklist)
-- [ ] Repo with clean history + working `main`
-- [ ] README: problem, features, stack, architecture diagram, setup steps, env vars, API summary, screenshots, demo link
-- [ ] `.env.example`, seed script, `.gitignore` (no secrets/node_modules/venv)
-- [ ] `pytest` tests for auth + core flow; frontend happy-path tested
-- [ ] HLD (1 page): React → FastAPI → Postgres (+ Redis/Celery optional) diagram, data flow, trade-offs
-- [ ] LLD (1 page): tables/relationships/indexes + endpoint list + status codes
-- [ ] Deployed URL if possible + 3–5 min demo video if asked
-- [ ] 2-minute walkthrough rehearsed out loud, with your own code open
+## 8. How this maps to the JD stack (FastAPI + React + Postgres)
 
-**One-line summary to repeat:** *"Simple stack matching the JD, working core flow, explicit trade-offs, honest about limits — and I can explain every line I submitted."*
+- **SQLAlchemy 2.0 models** mirror tables; relationships (`selectinload`) avoid N+1; Alembic owns migrations; Pydantic schemas separate API models from ORM rows.
+- **FastAPI API design:** list endpoints expose server-side filters/sort/pagination matching indexes (`tenant_id, status, created_at`); keyset cursor for large/infinite lists; 201/200/204/4xx status codes; validation before DB writes.
+- **React:** server state via React Query/`fetch` with cursor-based `useInfiniteQuery` or paginated query keys; filter/sort params exactly match indexed columns; debounce search; loading/error/empty states; optimistic updates invalidated on mutation.
+- **Redis:** cache dashboard aggregates/idempotency/rate limits; **Celery/RabbitMQ:** outbox consumer, notifications, exports, sync; **Neo4j:** optional read model for graph queries; **OpenAPI docs** generated from FastAPI as part of deliverables.
+- **Frontend note:** React doesn't define schema, but its list/filter/search screens are what justify composite/partial indexes — show you thought about query paths from UI → API → SQL.
+
+---
+
+## 9. Submission format (what to hand in for the assignment)
+
+1. **Assumptions & scope** — actors, core flows, volumes, multi-tenancy, consistency needs, out-of-scope.
+2. **ERD** — diagram (dbdiagram.io / Mermaid) with PK/FK/cardinality; group by bounded area.
+3. **DDL** — runnable PostgreSQL schema (tables, constraints, indexes, partitions, seed).
+4. **Data dictionary** — table/column types, nullability, defaults, meaning, enum/check values.
+5. **Access pattern → index mapping table** — query (with `WHERE/ORDER BY`), chosen index, why it helps, what it costs.
+6. **Normalization & denormalization note** — 3NF baseline; any JSONB/materialized/summary design and why.
+7. **Scaling & operations plan** — partitioning/archival, keyset pagination, replicas, caching, pooling, sharding key, migrations, backup, monitoring.
+8. **Transactions & integrity** — atomic flows, locking/optimistic concurrency, idempotency, outbox.
+9. **Security/PII & retention** — roles, sensitive data, deletion/retention.
+10. **Trade-offs / alternatives considered** — Postgres vs Mongo/Neo4j, shared schema vs DB-per-tenant, soft delete, sharding, etc.
+11. **Optional proof** — seed 100k–1M dummy rows, run top queries with `EXPLAIN ANALYZE`, paste plans; include sample SQL queries (reporting, list, dashboard).
+12. **Open questions** — things you'd clarify with product/business.
+
+**Quick checklist:** every FK indexed? every list query has a matching index? unique constraints present? money/timestamps correct types? status values constrained? soft-delete respected in uniques/indexes? tenant_id everywhere? partition keys in PK/unique? append-only tables immutable? migration path safe? README/ERD runnable?
+
+---
+
+## 10. Defence Q&A bank (schema-focused)
+
+1. **Why PostgreSQL over MongoDB/NoSQL?** Core data is relational with FKs, joins, transactions, money/billing invariants; Postgres gives constraints + JSONB flexibility when needed. Document-only or massive flexible schemas would favor MongoDB.
+2. **Why not Neo4j for everything?** Most operations are CRUD/list/aggregate on entities that need transactions/constraints; Neo4j is good-to-have when multi-hop relationship traversal is the core workload (or as a read model synced from Postgres).
+3. **Why 3NF then denormalize?** Normalize first to prevent update anomalies and duplicate truth; denormalize deliberately (snapshot fields, summary tables/materialized views) only where read performance/audit justifies the sync cost.
+4. **Why surrogate keys? UUID vs bigint?** Stable FK/API identifier, decouples from changeable business keys. UUIDv7/ULID is globally unique/ordered, safe across services and non-enumerable; bigint is smaller/faster index. Pick one consistently and defend.
+5. **Why shared schema multi-tenancy?** Simpler migrations/ops/cross-tenant admin; `tenant_id` + composite indexes enforce isolation. Trade-off noisy neighbor → quotas/rate limits and dedicated shards for huge tenants. Schema/DB-per-tenant is heavier but stronger isolation.
+6. **Why `(tenant_id, status, created_at)` index?** equality cols first, then sort; matches list screen query. Leftmost prefix also helps tenant+status queries; separate `(tenant_id, created_at)` handles no-status filters.
+7. **Do you index every FK?** Index the ones used in joins/lookups/deletes; FKs aren't auto-indexed in Postgres. Unused FK indexes still cost writes, so justify by query.
+8. **Why partial/covering/GIN/BRIN?** Partial: only active/open subset matters, smaller index. Covering `INCLUDE`: index-only scan for selected columns. GIN: JSONB/array/FTS/trgm queries. BRIN: huge append-only timestamp tables where block ranges correlate with time.
+9. **What breaks at 1B rows?** Sequential scans, big OFFSET, index bloat/vacuum, storage, backup/restore time, single-primary writes. Fix: partition/archive, keyset pagination, read replicas/warehouse, pooling, then sharding by `tenant_id`.
+10. **Partitioning trade-offs?** Better pruning/archival and smaller indexes/partitions, but PK/unique must include partition key, query must filter on partition key, more partitions to manage, cross-partition queries slower. Don't partition small tables.
+11. **How do you keep money/time correct?** Integer minor units + currency code (or `numeric`), never float; `timestamptz` UTC, convert in UI, store user timezone separately for display/notification rules.
+12. **How do you audit changes?** Append-only `audit_logs`/`shipment_events` with actor/entity/action/diff/timestamp; ideally written in same transaction/trigger; partition by time; immutable records, no cascading deletes.
+13. **How do you guarantee events aren't lost?** Transactional outbox: business write + outbox row in one transaction; relay worker publishes to RabbitMQ/Redis/Celery with retry/idempotent consumers. In-process FastAPI BackgroundTasks aren't durable across restarts.
+14. **How do you handle concurrent edits?** Optimistic `version` check for normal edits; `SELECT ... FOR UPDATE` for contested invariants (capacity/seat/stock); unique constraints for duplicates/races; consistent lock order.
+15. **When JSONB?** Sparse optional attributes, external payload snapshots, tenant-specific config where querying isn't central; not for fields needing FK/constraints/heavy filtering. GIN only when queried.
+16. **Soft delete vs hard delete?** Soft delete (`deleted_at`) keeps history/audit, requires partial indexes/uniques and app filters; financial/audit records should be immutable/voided rather than deleted. PII deletion requirements may require anonymization/hard delete workflow.
+17. **How do you handle schema migrations with zero downtime?** Alembic + expand-contract, concurrent indexes, `NOT VALID` constraints then validate, batched backfill, feature flags/dual writes; never a destructive lock-heavy migration in peak.
+18. **Read replica lag?** Route reporting/exports to replica, writes + read-after-write checks to primary; UX must tolerate eventual freshness; never use replica for checkout/invoice write decisions.
+19. **How would you shard if forced?** Shard by `tenant_id` (most queries single-tenant, co-locate data); consistent hash/range mapping in routing layer; cross-shard analytics to warehouse; huge tenant → dedicated shard; resharding is painful, so delay until measured.
+20. **How did you validate the design?** Ran DDL, seeded data, `EXPLAIN ANALYZE` on top queries to confirm index usage; checked constraints reject invalid writes; measured query plans/sizes. If not run, say honestly what you'd test.
+21. **How does FastAPI/React use this?** SQLAlchemy mappings + Pydantic schemas + cursor/list endpoints matching indexes; React Query/`useInfiniteQuery` sends cursor/filter params; indexes are chosen from those screens' queries.
+22. **What would you improve with more time?** Seed realistic volume + EXPLAIN plans, load test partition pruning, RLS defense-in-depth, PgBouncer config, deletion/retention automation, more rigorous capacity math, data dictionary review.
+
+---
+
+## 11. Handling challenges (schema version)
+
+When they push back ("why not table X?", "this will be slow at scale", "why denormalized here?"):
+
+1. **Acknowledge + restate:** "Fair — a single `tenant_id` index won't help a status-filtered list sorted by date."
+2. **Give reasoning + evidence:** "I added `(tenant_id, status, created_at DESC)` because the list query filters status and sorts by date; I verified with `EXPLAIN`."
+3. **Name the trade-off:** "That costs extra write/storage on status updates, which is acceptable because status changes are rare compared to reads."
+4. **Concede limits and propose fix:** "If write volume were much higher, I'd drop the partial secondary index and use partitioning/caching; for deep pages I'd switch OFFSET to keyset."
+5. **If genuinely missed:** "You're right, I didn't handle soft-deleted rows in the unique constraint. I'd make it a partial unique index `WHERE deleted_at IS NULL`." — honesty + fix beats bluffing.
+
+**Never:** claim you benchmarked if you didn't, say a design has no downsides, or invent production numbers. Say "my assumption is X; I'd validate with Y."
+
+---
+
+## 12. One-liners to keep ready
+
+- *"Normalize for write integrity, denormalize only with a measured read reason."*
+- *"Indexes are designed from queries, not from columns."*
+- *"`tenant_id` comes first in tenant-owned composite keys/indexes."*
+- *"Append-only data gets partitioned by time and archived; mutable operational data stays normalized."*
+- *"Keyset pagination instead of OFFSET at scale."*
+- *"Sharding by `tenant_id` is the last step, not the first."*
+- *"DB constraints are truth; app validation is UX."*
+- *"Choice → reason → trade-off → what I'd change at 10x/1B rows."*
