@@ -851,4 +851,184 @@ Client → API gateway / edge
 **Scale/DR:** partition data by region/geo cell; replicate graph/index; read-only replicas; multi-region serving near users; routing across regions requires boundary graph connections; incremental map/traffic updates; monitor latency, tile cache hit ratio, routing p95, traffic lag.
 **Trade-offs:** exact shortest path with live traffic costs compute → precomputation/caching trade freshness; slightly stale ETA acceptable; offline maps snapshot trade freshness for availability.
 
+---
+
+### 6.6 Design a multi-region ride-sharing application (HLD)
+**Reported:** Dataford 2026 GoComet Software Engineer guide.
+**Clarify:** riders request rides; drivers broadcast location; matching nearby driver; trip lifecycle; pricing/surge; payments/notifications; multi-city/country; strong correctness for matching/payments, eventual for live location/ETA.
+**Core components:** Rider/Driver app → API gateway/WebSocket gateway → Location service, Matching service, Trip service, Pricing, Payment, Notification. Geospatial store: Redis GEO / H3 cells / PostGIS; trip DB (Postgres) sharded by city/region; Kafka for location/event streams; Redis pub/sub for live updates.
+**Driver location flow:** driver app sends location every 2–5 s → WebSocket gateway → in-memory geo store (H3 cell → driver IDs; Redis GEOADD) with heartbeat TTL; historical trips sampled into DB only. Don't write every ping to Postgres.
+**Matching flow:** rider request → find candidate drivers in nearby H3 cells (expand ring if few) → filter availability/vehicle type/rating → send offers to top N drivers with timeout → first accept wins → atomically reserve driver:
+```sql
+UPDATE drivers SET status = 'RESERVED', current_trip_id = :trip
+WHERE id = :driver_id AND status = 'AVAILABLE';
+-- 1 row updated → success; else offer next driver
+```
+(Or conditional Redis/DB lock with fencing token.) Create trip row in `REQUESTED/ASSIGNED` state atomically; cancel outstanding offers. Idempotency key on request prevents double booking.
+**Trip state machine:** `REQUESTED → ASSIGNED/DRIVER_ARRIVING → DRIVER_ARRIVED → IN_PROGRESS → COMPLETED` plus `CANCELLED`; append state transitions to `trip_events` (audit); persist version for optimistic concurrency; payments idempotent; receipts async.
+**Multi-region:** **cell-based architecture** — each city/region is a cell with its own API, Redis, DB shard, matching workers; users routed to their current city cell via global routing/GeoDNS; trip data pinned to the cell where it started (if rider travels, requests for active trip still route to trip's cell); global services (auth, user profile, payments) replicated; cross-region event stream (Kafka) for analytics/notifications/late consistency; region failure → degrade outside trip, active trips handled via replicated state/emergency procedures. Keep per-region quotas.
+**Scale/hot spots:** partition by city/H3; hot city shard → split cells by geohash; surge pricing per cell; matching queue per city; rate-limit location updates; horizontal WebSocket gateways with sticky by driver/trip or Redis backplane. Monitor match latency, offer acceptance, driver availability, location staleness.
+**Trade-offs:** strong consistency for driver reservation (prevent double assignment) via atomic conditional update; eventual consistency for location/ETA; multi-region complexity only where needed.
+
+---
+
+### 6.7 Design social-media likes and comments counting
+**Reported:** Dataford 2026 GoComet guide.
+**Clarify:** posts by users; like/unlike (one like per user per post); comments (optionally threaded); display counts on feed/post; high read traffic; likes/comments can be eventually consistent for display.
+**Schema:**
+```sql
+likes(post_id BIGINT, user_id BIGINT, created_at TIMESTAMPTZ,
+      PRIMARY KEY (post_id, user_id));
+comments(id BIGINT PK, post_id BIGINT, user_id BIGINT, parent_id BIGINT NULL,
+         body TEXT CHECK (length(body) > 0),
+         created_at TIMESTAMPTZ, deleted_at TIMESTAMPTZ NULL);
+CREATE INDEX comments_post_time_idx ON comments (post_id, created_at, id);
+post_counters(post_id BIGINT PRIMARY KEY, like_count BIGINT DEFAULT 0,
+              comment_count BIGINT DEFAULT 0, updated_at TIMESTAMPTZ);
+```
+- Composite PK `(post_id, user_id)` prevents duplicate likes and supports "did this user like" lookups.
+- Index `(post_id, created_at, id)` serves comment pages with keyset pagination.
+- For thread replies add index `(parent_id, created_at)`; fetch top-level comments then replies.
+**Like/unlike flow (idempotent):**
+- Like: `INSERT INTO likes ... ON CONFLICT DO NOTHING`; if inserted → `INCR post:{id}:likes` in Redis (or `UPDATE post_counters SET like_count = like_count + 1`). At scale Redis counter with periodic flush to DB; on read return DB count + Redis delta, or cache counts with TTL.
+- Unlike: `DELETE ... WHERE post_id = :p AND user_id = :u`; if row deleted → decrement.
+- Idempotent retry: repeated like does nothing; use unique constraint as source of truth.
+- Reconcile job: recompute counts from `likes`/`comments` periodically to correct drift; show approximate counts ("1.2k") if acceptable.
+**Feed/read scaling:** fan-out-on-write for normal users (insert post id into followers' timeline cache/table via queue workers), pull/merge for celebrity accounts (huge fan-out); hybrid threshold; timelines in Redis sorted sets with cursor; comments cache first page in Redis; read replicas. Cursor pagination not OFFSET.
+**Abuse/moderation:** rate-limit likes/comments per user/IP, dedupe spam, async moderation queue, soft-delete for audit.
+**Scale:** partition likes/comments by `post_id` (hash) or time; archive; avoid `COUNT(*)` per post in feed — use counters. Trade-offs: cached counters can drift from truth; eventual vs exact counts; fan-out write cost vs read cost.
+
+---
+
+### 6.8 Design large file uploads — 10 GB file, 1M users (failures above threshold)
+**Reported:** LC – GoComet SDE-2 Technical (18 Jan 2025).
+**Clarify:** file types/sizes (10 GB invoices/videos/logs), upload success requirement, resumability, security scanning, processing, multi-tenant quotas; target near-zero buffering in API.
+**Key insight:** **never proxy the file through the API server.** API coordinates metadata/auth; bytes go client → object storage directly.
+**Flow:**
+1. `POST /api/v1/uploads` with `{filename, size_bytes, content_type, sha256}` → auth/tenant quota/rate limit → create `uploads` row (status `INITIATED`) → create S3/GCS multipart session → return `upload_id` + pre-signed URLs per part (or one per request for large # parts), expiry, part size.
+   ```json
+   {"upload_id":"...","part_size":52428800,"parts":[{"part_number":1,"url":"https://..."}]}
+   ```
+   Client may request part URLs in batches instead of all 200 at once.
+2. Client uploads parts in parallel (4–8) directly to object storage, retries failed parts with backoff, collects ETags. 10 GB ÷ 50 MB = 200 parts (S3 supports up to 10k parts). Pre-signed URL scope limited to `tenant/{id}/uploads/{upload_id}/part-{n}`, short TTL.
+3. `POST /api/v1/uploads/{id}/complete` with `[{part_number, etag}, ...]`; server/idempotent check verifies all parts + size/checksum (S3 computes ETag; verify stored checksum) → finalize object → status `UPLOADED` → enqueue processing (virus scan, OCR/parse, thumbnails) via Celery/queue; respond 202.
+4. `GET /api/v1/uploads/{id}/status` → `INITIATED | UPLOADING | UPLOADED | SCANNING | PROCESSED | FAILED`; UI polls or subscribes SSE/WebSocket.
+5. On failure/abort: `DELETE /api/v1/uploads/{id}` aborts multipart; storage lifecycle rule aborts incomplete multipart after N days.
+**Why this fixes 10 GB failures:** API request size stays tiny (no body limit issue, no worker timeout), object storage handles multipart/resumable/retries/throughput; upload scales horizontally with storage service; presigned URLs expire quickly; retries don't restart whole upload.
+**Security:** authenticate/authorise each step; validate tenant ownership of upload ID; verify content-type/size server-side after upload; scan for malware and quarantine; never execute uploaded files; signed short-lived download URLs / CDN only for public; checksum integrity; quota per tenant (10 GB × 1M users = 10 PB — budget/quota/retention essential!); encrypt at rest/TLS; audit logs.
+**Scale/cost:** object storage lifecycle tiers (standard → infrequent → glacier/delete); dedupe optional by checksum; limit concurrent uploads per user; CDN for downloads; don't store blobs in Postgres; metadata DB indexes on `(tenant_id, status, created_at)`. Celery workers process asynchronously with idempotency (same upload processed once) and retries; dead-letter for poison files. Monitor completion rate, part failures, scan latency, storage/cost per tenant.
+
+---
+
+### 6.9 Rate limiting — one noisy client impacting others
+**Reported:** LC – GoComet SDE-2 Technical (18 Jan 2025): "Your API is being hit by a high volume of requests from a single client, impacting other users. How do you mitigate it? What is the best-fit rate-limiting algorithm?"
+**Layers:** API gateway/WAF coarse per-IP limits + app-level per API key/user/tenant/route cost weights; per-tenant quotas; concurrency caps (bulkheads) per downstream; circuit breakers; queue with backpressure; graceful degradation (shed low-priority traffic); return **429 Too Many Requests** with `Retry-After` and `X-RateLimit-Limit/Remaining/Reset` headers.
+**Algorithm comparison:**
+| Algorithm | How | Pros | Cons |
+|---|---|---|---|
+| Fixed window counter | Count per fixed minute; reset at boundary | Simple, low memory | Burst at window edges (2× allowed across boundary) |
+| Sliding window log | Store timestamps of each request, drop old | Exact | Memory heavy per user |
+| Sliding window counter | Weighted previous + current window | Good approximation, low memory | Approximate at edges |
+| **Token bucket** | Bucket capacity = burst; tokens refill at steady rate; each request costs tokens | Allows controlled bursts, smooth average, O(1) state | Two parameters to tune; distributed needs atomic storage |
+| Leaky bucket | Queue/bucket drains at constant rate | Smooth output | Bursts get queued/delayed, adds latency |
+
+**Best fit:** **token bucket** per API key/user + separate bucket per tenant/route for weighted expensive endpoints (e.g., export/report costs 5 tokens, normal GET 1). E.g., capacity 100 burst, refill 20/s. If request exceeds bucket → 429 with `Retry-After`; expose headers.
+**Distributed implementation:** Redis + **Lua script** (atomic read-refill-check-decrement) using Redis server `TIME`; key per scope with TTL; Redis Cluster sharding by key; fail strategy if Redis unavailable (fail-open for read-only low-risk endpoints with local fallback limit; fail-closed for auth/payment writes) — state decision.
+```lua
+-- KEYS[1]=bucket key; ARGV: capacity, refill_per_sec, cost
+local capacity = tonumber(ARGV[1])
+local refill = tonumber(ARGV[2])
+local cost = tonumber(ARGV[3])
+local t = redis.call('TIME')
+local now_ms = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local data = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+local tokens = tonumber(data[1]) or capacity
+local last_ms = tonumber(data[2]) or now_ms
+tokens = math.min(capacity, tokens + math.max(0, now_ms - last_ms) / 1000.0 * refill)
+if tokens < cost then
+  redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now_ms)
+  redis.call('PEXPIRE', KEYS[1], math.ceil(capacity / refill * 1000) + 1000)
+  return {0, math.ceil((cost - tokens) / refill * 1000)}   -- allowed?, retry_after_ms
+end
+tokens = tokens - cost
+redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now_ms)
+redis.call('PEXPIRE', KEYS[1], math.ceil(capacity / refill * 1000) + 1000)
+return {1, 0}
+```
+- Edge cases: NAT/shared IPs (prefer API key + IP as combined signal, not IP alone); clock skew (use Redis TIME); hot key sharding if one key overwhelms a Redis shard; client retry storms (respect `Retry-After`, add jitter); differentiate 401/403 vs 429; don't rate-limit health checks; log/metric throttled counts; 429 response with consistent JSON.
+- **If the noisy client is already in:** identify via metrics/logs (API key/IP, endpoint distribution), apply stricter quota / block temporarily, isolate with per-tenant queue/bulkhead, autoscale/limit concurrency for protection, contact/notify if abuse.
+
+---
+
+### 6.10 Deadlocks and race conditions in a multi-threaded system
+**Reported:** LC – GoComet SDE-2 Technical (18 Jan 2025): "A system with multiple threads occasionally hangs due to deadlocks and some operations fail due to race conditions. How do you mitigate this? How do you detect the deadlock first?"
+**Deadlock:** set of threads/transactions each waiting for a resource held by another, forming a cycle; none can proceed. Four necessary conditions: mutual exclusion, hold-and-wait, no preemption, circular wait. Remove any one.
+**Examples to say:**
+- Thread A locks `account1`, then waits for `account2`; Thread B locks `account2`, then waits for `account1`.
+- DB: `UPDATE orders ...` then `UPDATE inventory ...` in opposite order in two requests.
+- Lock upgrade: two transactions hold shared locks and both try to upgrade to exclusive.
+- Auction race: two simultaneous bids both read close time, compute extension, both add Y → compounding bug (fix with row lock).
+**How to detect first:**
+- **Metrics/alerts:** latency spikes, request timeouts, threads stuck, lock wait time (`pg_locks`, `pg_stat_activity` with `wait_event_type='Lock'`); Postgres logs deadlock details after `deadlock_timeout`; app logs error codes `40P01` (deadlock) and `40001` (serialization failure).
+- **Thread dump:** Python `faulthandler.dump_traceback_later(...)` or send SIGUSR1 (with faulthandler registered) / `py-spy dump --pid`; JVM `jstack`; `gdb`; `threading.enumerate()` + stack dump. Look for threads blocked in `lock.acquire()`/DB driver waiting.
+- **DB view:** query `pg_stat_activity` for blocked PIDs and `pg_blocking_pids(pid)` (Postgres) or `pg_locks` joins to find wait-for chains; wait-for graph cycle detection is how DBs detect deadlocks. InnoDB `SHOW ENGINE INNODB STATUS`.
+- **Reproduce in tests:** stress test with N concurrent threads/processes and instrument lock order; race detectors (TSan, Go `-race`); deterministic unit test using barriers/timeouts.
+**Prevention / mitigation:**
+1. **Consistent lock ordering** (e.g., always lock accounts by ascending id; lock RFQ row before touching bids); or acquire all needed locks once.
+2. **Timeouts + retries:** `lock_timeout`/`statement_timeout`, `try_lock(timeout)`, retry transactions aborted with 40P01/40001 with exponential backoff + jitter.
+3. **Reduce lock scope/time:** short transactions, no network calls/user input while holding locks, use atomic SQL / one statement.
+4. **Choose concurrency strategy:** pessimistic row lock (`SELECT ... FOR UPDATE`) when contention is real and correctness matters (auction submit); optimistic `version` CAS when conflicts are rare; single-writer/actor/queue per aggregate to eliminate shared memory races.
+5. **Avoid shared mutable state:** immutability, thread-local state, message passing (queue), actor model; in Python, the GIL does NOT make compound operations atomic (`x += 1` has read-modify-write race); use `threading.Lock`, `queue.Queue`, `concurrent.futures`, or DB constraints; for async code, don't `await` between read and write without a lock/transaction.
+6. **DB constraints and unique indexes** resolve race conditions definitively: e.g. unique booking slot, unique `(post_id, user_id)` like, `UNIQUE(bid_id)` extension, conditional update `WHERE version = :v`.
+7. **Concurrency tests** in CI; targeted load test; monitor p99 latency + deadlock counters after fix.
+**Race condition examples/fixes:**
+| Race | Symptom | Fix |
+|---|---|---|
+| Lost update on counter/balance | increments silently lost | atomic `UPDATE SET x = x + 1` / `FOR UPDATE` / Redis `INCR` |
+| Check-then-act (seat available?) | double booking | unique constraint + transaction; atomic conditional update |
+| Two bids near close | wrong extension/rank | lock RFQ row `FOR UPDATE`, re-read state inside txn |
+| Duplicate submit (retry) | duplicate order/bid | idempotency key + unique index |
+| Read-modify-write without lock (Python threads) | corrupted in-memory state | lock/CAS/single writer; avoid shared state or use multiprocessing-safe structures |
+
+---
+
+### 6.11 Logging redesign — production failures with insufficient logs
+**Reported:** LC – GoComet SDE-2 Technical (18 Jan 2025): "A backend system occasionally fails in production, but logs do not provide enough information to debug. How would you redesign logging? How many types of logs are there?"
+**What's wrong with typical logs:** unstructured text, no request correlation across services, missing context (user/tenant, route, latency, error code), secrets/PII leaked, inconsistent levels, logs only at start/end, no central aggregation/dashboards, no sampling → too noisy or missing key events.
+**Structured log record (JSON, stdout):**
+```json
+{
+  "ts": "2026-12-23T10:15:30.123Z",
+  "level": "ERROR",
+  "service": "shipment-api",
+  "env": "prod",
+  "version": "2026.12.23-1",
+  "request_id": "req_01J...",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "span_id": "00f067aa0ba902b7",
+  "tenant_id": "t_123",
+  "user_id": "u_456",
+  "route": "GET /api/v1/shipments/{id}",
+  "method": "GET",
+  "status": 500,
+  "latency_ms": 1832,
+  "error": {"type": "DBTimeout", "code": "57014", "message": "statement timeout", "stack": "..."},
+  "region": "ap-south-1"
+}
+```
+Rules: ISO-8601 UTC timestamps; machine-parseable fields; consistent event names; **never log passwords/tokens/PII/whole payloads**; redact at source; stack traces only at error boundary; log business events + errors, not debug lines in hot loops; async/non-blocking logging.
+**Correlation:** middleware generates/propagates request ID (`X-Request-ID`) and W3C `traceparent`; FastAPI middleware stores in contextvar; pass to DB/HTTP clients/outbound calls and Celery task headers; return request ID in error responses so users can quote it. (OpenTelemetry SDK/instrumentation automates tracing across FastAPI, SQLAlchemy/asyncpg, httpx, Celery.)
+**Types of logs (say 6–8):**
+1. **Application/error logs** — business events, exceptions, stack traces, validation failures.
+2. **Access logs** — method, path, status, latency, client IP/user agent, request ID.
+3. **Audit logs** — append-only who-did-what-when on critical entities: RFQ created, bid submitted, auction extended, shipment status changed, invoice approved; old/new values or diff; separate retention/tamper-evident (important for finance/logistics).
+4. **Security logs** — auth successes/failures, authorization denials, rate-limit hits, suspicious/file-scan events.
+5. **Debug/trace logs** — verbose dev/troubleshooting (sampled in prod, feature-flagged).
+6. **Metrics** — not logs but observability: counters/histograms/gauges (RPS, error rate, p95/p99 latency, queue depth, DB pool, cache hit ratio); Prometheus/StatsD.
+7. **Distributed traces** — spans across API → DB → cache → external service, with duration/status (Jaeger/Tempo/OpenTelemetry); find where latency/failure happened.
+8. **Slow-query/DB logs** — `log_min_duration_statement`, `auto_explain`, `pg_stat_statements`; deadlock/lock logs; replication errors.
+**Pipeline:** app → stdout JSON → collector (Fluent Bit/Vector/OTel Collector) → central store (Loki/Elasticsearch/CloudWatch) with indexed fields (`service`, `trace_id`, `tenant_id`, `level`) → dashboards (Grafana/Kibana) + alerts (error rate, p95 latency, 5xx spike, queue lag). Retention tiers (hot 7–30 days, cold S3); sampling for debug; rate-limit noisy loggers; backpressure so logging doesn't take down app.
+**Debugging workflow to describe:** alert fires → grab trace_id from error response/Sentry → open trace (which span failed: DB query? external carrier?) → filter logs by trace_id + surrounding context → check slow-query log + DB metrics + deployment history → isolate cause → rollback/fix/hotfix → add regression test + alert + runbook.
+**Answer close:** *"In FastAPI I'd add request-ID/OTel middleware, log structured JSON to stdout in both API and Celery workers, emit an audit row for critical business changes in the same DB transaction, expose Prometheus metrics, and ship everything centrally with trace linkage. That turns 'something failed' into 'request X failed in DB span Y with error Z'."*
+
 <!-- CONTINUE -->
