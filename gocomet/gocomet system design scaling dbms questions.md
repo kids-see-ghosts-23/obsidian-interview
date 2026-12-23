@@ -1031,4 +1031,151 @@ Rules: ISO-8601 UTC timestamps; machine-parseable fields; consistent event names
 **Debugging workflow to describe:** alert fires → grab trace_id from error response/Sentry → open trace (which span failed: DB query? external carrier?) → filter logs by trace_id + surrounding context → check slow-query log + DB metrics + deployment history → isolate cause → rollback/fix/hotfix → add regression test + alert + runbook.
 **Answer close:** *"In FastAPI I'd add request-ID/OTel middleware, log structured JSON to stdout in both API and Celery workers, emit an audit row for critical business changes in the same DB transaction, expose Prometheus metrics, and ship everything centrally with trace linkage. That turns 'something failed' into 'request X failed in DB span Y with error Z'."*
 
+---
+
+### 6.12 Redis use cases in a high-traffic web application
+**Reported:** Dataford 2026 GoComet Full Stack Engineer guide.
+**Top use cases (with concrete examples):**
+1. **Cache-aside for read-heavy data:** shipment detail, RFQ listing, user profile, config. Flow: `GET cache` → miss → DB → `SET key json EX ttl+jitter`; on write, update DB then delete cache (or publish invalidation). Cache hit ratio tracked.
+2. **Sessions/tokens:** store session JSON or refresh-token state with TTL; JWT denylist for logout/revocation (short TTL); OTP/verification codes with TTL.
+3. **Rate limiting:** token bucket counters via Lua (see §6.9); per user/API key/tenant.
+4. **Counters & dedupe:** `INCR` like/view counts, `SET NX EX` idempotency keys, dedupe recent events, OTP attempt limits.
+5. **Leaderboards/rankings:** sorted sets — `ZADD rfq:{id}:bids total bid_id`, `ZRANGE ... WITHSCORES`; for lowest price store negative score or use lex/score composite; tie-break in application/DB. Great for top-N but DB remains source of truth.
+6. **Distributed locks / leases:** `SET lock:{resource} token NX PX 30000`; release with Lua compare-and-delete; fencing token/DB constraint for correctness; not a substitute for a DB transaction when correctness is critical. Redlock caveats under clock skew/GC pauses.
+7. **Pub/Sub for real-time:** fan out bid/shipment updates across WebSocket instances; Redis Streams for durable consumer groups (or Kafka for bigger scale). Pub/Sub is fire-and-forget.
+8. **Queues:** Celery broker using Redis lists or RabbitMQ; task dedupe/visibility caveats (RabbitMQ often preferred for task queues).
+9. **Geo:** `GEOADD drivers ...`, `GEOSEARCH` nearby drivers/ports; H3/geohash cells in sorted sets.
+10. **Approximate counting:** HyperLogLog for unique visitors; Bloom filters (RedisBloom) for "has this been seen" (username availability, spam).
+11. **Temporary state / workflows:** cart, draft, multi-step form state, auction countdown snapshot, pagination cursors, short-lived invite codes.
+**Operational talking points:** TTL everywhere; maxmemory policy (`allkeys-lru`/`volatile-lru`); avoid `KEYS *` (use `SCAN`); avoid big keys/hot keys (split or local cache); pipelining/Lua for atomic multi-step; persistence (RDB/AOF) and whether losing data is acceptable; Sentinel/Cluster for HA; monitor hit ratio, memory, evictions, latency. Redis is single-threaded per shard → O(N) commands block everyone.
+
+---
+
+### 6.13 Design a delivery-slip tracker / Slipwise schema
+**Reported:** GD – GoComet Backend Developer Intern (24 Jan 2025) "design schema for Slipwise app"; GD – Backend Intern (Apr 2025) system design lite for delivery-slip tracker; AB – Software Developer (Oct 2024) schema after DSA; GD – Backend Intern (Mar 2025) written test.
+**Clarify first:** what is a "slip"? For GoComet/logistics, interpret as a **delivery/despatch slip** attached to a shipment/order: created by a user for a customer, contains line items, moves through statuses (draft → dispatched → delivered/returned/cancelled), can have payments. Confirm with interviewer; if they mean expense/receipt scanner, mention the alternate schema (receipts with OCR JSONB) and proceed with the chosen one.
+**API:**
+```
+POST   /api/v1/slips                 {customer_id, items:[{description, qty, unit_price}], ...} → 201
+GET    /api/v1/slips?cursor=&status=&customer_id=
+GET    /api/v1/slips/{id}            → header + items + payments + status history
+PATCH  /api/v1/slips/{id}/status     {status} (validated transition) → 200
+POST   /api/v1/slips/{id}/payments   {amount, method, reference} (idempotency key)
+```
+**Schema:**
+```sql
+users(id, name, email UNIQUE, phone, role, password_hash, created_at);
+customers(id, name, phone, email, address, gstin, created_at);
+slips(
+  id, slip_no TEXT UNIQUE NOT NULL, customer_id FK customers,
+  created_by FK users, status TEXT CHECK (status IN
+    ('draft','dispatched','delivered','returned','cancelled')),
+  total_amount NUMERIC(12,2) NOT NULL CHECK (total_amount >= 0),
+  due_date DATE, notes TEXT, version INT NOT NULL DEFAULT 0,
+  created_at, updated_at, dispatched_at, delivered_at
+);
+slip_items(
+  id, slip_id FK slips ON DELETE CASCADE, description TEXT NOT NULL,
+  quantity INT NOT NULL CHECK (quantity > 0),
+  unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0)
+);
+payments(
+  id, slip_id FK slips, amount NUMERIC(12,2) CHECK (amount > 0),
+  method TEXT, reference TEXT, idempotency_key TEXT UNIQUE, paid_at
+);
+slip_status_history(
+  id, slip_id FK slips, from_status TEXT, to_status TEXT NOT NULL,
+  changed_by FK users, note TEXT, changed_at
+);
+```
+- **Total** can be a generated column/trigger or computed in service inside the transaction from items; add a reconciliation check rather than trusting client total.
+- **Indexes:** FK columns; `slips(customer_id, created_at DESC, id DESC)` for customer history; partial `slips(status) WHERE status IN ('draft','dispatched')` for active work; `slip_items(slip_id)`; `slip_status_history(slip_id, changed_at)`; `payments(slip_id)`.
+- **Status transition rules:** enforce allowed state machine in service under lock; record every change in history (who/what/when); reject invalid transitions (e.g., delivered → draft); optimistic version check if concurrent editors.
+- **Payments:** idempotency key + unique constraint prevents double charge on retry; transaction inserts payment + updates paid status; never log card/account secrets.
+- **Scale:** keyset pagination for slip lists; summary counters per customer; archive closed slips; read replica for reports; Redis cache for dashboard counts; Celery for notifications/PDF generation; soft delete only if audit requires; event/outbox for downstream systems.
+- **Legacy/alternate receipt-scanner interpretation:** `receipts(id, user_id, image_key, merchant, receipt_date, total, currency, raw_json JSONB, status)` + `receipt_items(id, receipt_id, description, qty, price)` + categories; image in object storage, OCR async via Celery; raw OCR JSONB, normalised totals indexed; same patterns (kms/expenses).
+
+---
+
+### 6.14 Low-level design: ATM withdrawal / Parking lot
+**Reported:** GD – Software Engineer, Backend Intern (5 Mar 2025) technical round: "low-level design (e.g., ATM withdrawal, parking lot)".
+**How to structure LLD answers:** requirements → classes/interfaces → relationships → method flow/state machine → concurrency/persistence → patterns/SOLID → edge cases/tests.
+
+#### ATM withdrawal
+**Clarify:** card + PIN, balance check, withdrawal, deposit/transfer optional; denominations; daily limit; receipt; bank network; concurrency (same account from two ATMs); hardware failures.
+**Entities/classes:** `ATM`, `Card`, `Account`, `BankService` (interface), `CashDispenser`, `Transaction`, `Receipt`, `Denomination`.
+- `Account` balance/limits, `debit(amount)` guarded; `CashDispenser.dispense(amount)` picks notes (greedy for canonical denominations 500/200/100/50; mention DP/backtracking if arbitrary denominations), tracks cash inventory; `ATM` state machine: `IDLE → CARD_INSERTED → AUTHENTICATED → SELECTING → PROCESSING → DISPENSING → EJECTING`; `BankService` authenticates PIN hash + authorises.
+**Flow:** insert card → authenticate (PIN, wrong-PIN attempts, retain card after 3 failures) → select withdrawal → check daily limit/multiple of 100 → **debit account in a DB transaction** (balance check + update atomic) → dispense notes (if dispenser fails, reverse/reconcile — use transaction record `PENDING` then `COMPLETED`/`REVERSED`) → print receipt → eject card.
+**Concurrency/correctness:** row lock/atomic conditional update on account (`UPDATE accounts SET balance = balance - :amt WHERE id = :id AND balance >= :amt`), `SELECT ... FOR UPDATE` in a transaction; idempotency key per withdrawal request; never allow negative balance; two ATMs → both go through bank DB lock; cash inventory updated atomically; receipt/reconciliation job for `PENDING` transactions. Note the distributed ATM/cash consistency problem honestly: ideally reserve/debit → dispense → finalize; if dispense fails, compensating refund transaction; log all states for audit.
+**Patterns:** State (ATM states), Strategy (dispense algorithm/limits), Repository (accounts/transactions), Factory (transaction types); SOLID single responsibility per class.
+
+#### Parking lot
+**Clarify:** multi-floor lot; spot sizes (SMALL/MEDIUM/LARGE or BIKE/CAR/TRUCK); vehicles of sizes; allocation rule (e.g., bikes/small cars prefer floor 1; large vehicles only floor 2); pricing by vehicle type/hour; entry/exit tickets; payment at exit; capacity display.
+**Classes:** `ParkingLot` (floors, entry/exit gates), `Floor`, `ParkingSpot` (id, floor, size, status), `Vehicle` (license_plate, type), `Ticket` (id, vehicle, spot, entry_time, exit_time, amount, status), `Payment`, `PricingStrategy` (interface, hourly by vehicle type), `AllocationStrategy` (interface, default: nearest free compatible spot; premium rule).
+**Allocation flow:** find compatible free spot (maintain free set per floor/size, ordered set) → mark `OCCUPIED` atomically → issue ticket. On exit: compute fee = ceil(hours) × rate (or capped daily), collect payment (idempotent), mark spot `FREE`, open gate, return receipt/ticket closed.
+**DB schema:** `parking_lots`, `floors`, `spots(id, floor_id, size, status)`, `vehicles(license_plate UNIQUE, type)`, `tickets(id, vehicle_id, spot_id, entry_time, exit_time, amount, status)`, `payments(ticket_id, amount, method, idempotency_key UNIQUE, paid_at)`.
+**Concurrency/correctness:** two gates assigning same spot → DB transaction + row lock or `UPDATE spots SET status='OCCUPIED' WHERE id=:id AND status='FREE'` and check rows affected; partial unique index on active ticket per spot (`UNIQUE(spot_id) WHERE status='ACTIVE'`); payment idempotency; lost ticket handling; grace period; capacity counters in Redis with periodic reconciliation; avoid double-charge.
+**Patterns:** Strategy (pricing/allocation), Factory (vehicle/spot types), Observer (display boards/notifications), State (ticket status), Repository. SOLID: pricing changes without touching allocation.
+**Edge cases:** full lot, incompatible size, concurrent entry/exit, payment failure/gate failure, power outage (offline mode/audit), overstay, lost ticket, reserved/VIP spots, max daily fee. Tests: allocate/free cycles, parallel booking, pricing boundaries.
+
+---
+
+### 6.15 Design a basic chess system
+**Reported:** Dataford 2026 GoComet guide.
+**Clarify:** two-player online game with legal move validation + check/checkmate; persistence/replay; optional clock, matchmaking, Elo; not chess engine AI.
+**Model:**
+- `Board` 8×8 of `Square`/optional `Piece`; `Piece` (color, type, position) with subclasses `King, Queen, Rook, Bishop, Knight, Pawn` **Strategy/Command** for pseudo-legal move generation.
+- `Move` (from, to, promotion, captured piece, castling/en-passant flags, timestamp).
+- `Game` state: board, side to move, castling rights, en-passant target, half-move clock, move history, status (`WAITING`, `ACTIVE`, `CHECK`, `CHECKMATE`, `STALEMATE`, `DRAW`, `RESIGNED`, `TIMEOUT`).
+- `MoveValidator`: generate pseudo-legal moves; apply on a copy/simulate to ensure own king not left in check; then opponent has no legal moves → checkmate/stalemate; validate castling (rights, path empty, king not in/through/into check), en passant (last move was double pawn push), promotion; optional 50-move rule/threefold repetition/insufficient material — mention as optional.
+**Server architecture:** authoritative game server; one game room/actor per game; REST create/join `POST /games`, `POST /games/{id}/join`; moves via WebSocket (`{type:"move", from, to, promotion}`) or POST; server validates and broadcasts new state/move to both; reconnect sends full state + history. Persist `games(id, white_id, black_id, status, fen/state JSONB, version, ...)` and `moves(game_id, ply, san/uci, fen_after, created_at)` append-only for replay; update with optimistic `version` (one move at a time per game). Use clocks with server timestamps/heartbeats; flag on timeout.
+**Scale/edge cases:** games independent → shard by game_id; WebSocket gateway + Redis pub/sub per game; timer deadlines via scheduled jobs/queue; disconnect grace/reconnect; draw offers/resignation; spectators receive broadcasts read-only; cheating/anti-engine optional. Trade-off: authoritative server validation cost vs trust; store all moves → replay/audit.
+**Testing:** unit tests per piece (incl. edge cases: castling blocked by check, en passant only immediately, pawn promotion all pieces, pinned piece can't move, checkmate/stalemate), perft counts for initial positions; game-state serialisation.
+
+---
+
+### 6.16 Design a car window system (button connectivity + logic)
+**Reported:** Dataford 2026 GoComet guide.
+**Clarify:** four windows; local switches + driver master controls; child lock; auto up/down (one-touch); anti-pinch safety; ignition/vehicle power state; CAN bus communication; fail-safe.
+**State machine per window:** `CLOSED`, `OPENING`, `OPEN`, `CLOSING`, `STOPPED` (manual hold released), `FAULT`; events: local button press/release, master button press/release, position limit switch/encoder, motor current sense (pinch), timeout, child-lock status, power-off, comms timeout.
+**Logic:**
+- Debounce switch inputs (10–50 ms); manual press moves while held; release stops; one-touch auto open/close via relay/controller with hold-to-run safety.
+- **Child lock:** rear local switches ignored when enabled; master controls still work; state reported to display.
+- **Anti-pinch:** during close, monitor motor current/encoder speed; if obstacle detected → stop + reverse/open a margin; fail-safe.
+- **Master priority:** driver commands override rear requests; ignore conflicting local input during motion unless stop command.
+- **CAN bus:** switch modules send frames `{window_id, command, counter, checksum}`; controller sends status; heartbeat/timeouts → stop motor (fail-safe); CRC/sequence to detect stale/duplicate frames; retries bounded.
+- **Power loss/ignition off:** stop and latch; after power restore never auto-close unexpectedly; require input; preserve calibration/position if possible.
+**LLD:** `WindowController` (per window state machine), `Motor` (interface: moveUp/moveDown/stop, current/position feedback), `SwitchInput` (debounced events), `MasterController`, `ChildLock`, `CanBus` (send/receive with checksum), `PinchDetector`, `WindowState` enum; interfaces for testability (mock motor/CAN).
+**Patterns/SOLID:** State (window states), Strategy (optional auto-reverse policy), Observer (status updates to display), Command (CAN commands), dependency inversion for hardware. **Edge cases/tests:** press both local+master, rapid press/release, child lock toggled mid-motion, obstacle while closing, CAN frame loss, low voltage, sensor failure, simultaneous windows, ignition cycle. **Priority:** safety > comfort (pinch reverse must always work; fail-safe on uncertainty).
+
+---
+
+### 6.17 Live data migration during structural change
+**Reported:** RogueWorkers 2026. Full phased answer in **§5.11 (expand → dual-write/backfill → verify/shadow-read → switch → contract)**. Interview one-liner:
+> "I'd avoid a big-bang migration. Expand schema first with backward-compatible columns/tables, dual-write old and new in the same transaction or via an outbox, backfill history in idempotent rate-limited batches with checkpoints, verify with counts/checksums and shadow reads, switch reads behind a feature flag, keep rollback ready, then remove the old structure in a later deploy. Live events are handled idempotently via unique keys, and DDL uses online techniques like concurrent indexes and `NOT VALID`→`VALIDATE` constraints."
+
+Also mention tools/methods if asked: Alembic/Flyway/Liquibase versioned migrations, gh-ost/pt-online-schema-change/`pg_repack` for large online table rebuilds, Debezium CDC for streaming changes to a new store, dual-write wrapper/repository layer, migration state table with checkpoints.
+
+---
+
+### 6.18 API fetching/parsing complex JSON + API performance
+**Reported:** Dataford 2026 GoComet Full Stack Engineer guide.
+**Fetching (React/frontend):**
+```js
+const controller = new AbortController();
+const res = await fetch(url, { signal: controller.signal, headers: { Authorization: `Bearer ${token}` } });
+if (!res.ok) { /* inspect status; throw typed error */ }
+const data = await res.json();
+// validate shape (zod) before rendering; map to view model; handle loading/error/empty states
+```
+- Timeouts via `AbortController`; cancel on unmount or when filters change (avoid stale response overwriting new one).
+- Retry only idempotent GET/network errors/5xx with exponential backoff + jitter; don't blindly retry POST; respect `Retry-After` on 429.
+- Validate untrusted JSON (runtime validation: zod/custom guards/Pydantic on server); parse dates/numbers carefully; don't assume nested fields exist; defensive optional chaining + defaults; handle large payloads (pagination/streaming if huge).
+- React Query/SWR for caching, dedupe, background refetch; loading/error/empty states; optimistic updates for likes/mutations with rollback; error boundaries.
+**API performance:**
+- **Request less:** pagination (keyset), sparse fields/sparingly selected columns, avoid over-fetching graphs; compress with gzip/brotli; HTTP/2 keep-alive.
+- **Request smarter:** debounce/throttle search/typing; cancel stale requests; batch/parallel independent calls (`Promise.all`) instead of sequential waterfalls; prefetch on hover/route load; virtualise long lists; code-split/lazy load heavy routes/components; memoise expensive computations; avoid unnecessary React re-renders (stable keys, memo/useMemo/useCallback where measured).
+- **Server side:** indexes + optimised SQL (see §4), caching layer (Redis/CDN/HTTP `Cache-Control`/ETag), read replicas, async jobs for heavy work, connection pooling, response shaping/DTOs, GZip middleware in FastAPI, load testing with k6/Locust, monitor p95 end-to-end.
+- **Baseline:** measure with browser devtools/lighthouse/APM before optimising; aim for perceived speed (skeletons, optimistic UI) plus actual latency improvements.
+
 <!-- CONTINUE -->
