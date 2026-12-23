@@ -94,7 +94,7 @@ CREATE TABLE rfqs (
   reference_id TEXT NOT NULL UNIQUE,
   bid_start_at TIMESTAMPTZ NOT NULL,
   initial_bid_close_at TIMESTAMPTZ NOT NULL,   -- original close (never mutated)
-  current_bid_close_at TIMESTAMPTZ NOT NULL,   -- mutable; extended by Y? updated in transaction
+  current_bid_close_at TIMESTAMPTZ NOT NULL,   -- mutable; extended by Y (clamped to forced close) in bid transaction
   forced_bid_close_at TIMESTAMPTZ NOT NULL,    -- hard cap (never crossed)
   pickup_service_date DATE NOT NULL,
   trigger_window_minutes INT NOT NULL CHECK (trigger_window_minutes > 0),
@@ -550,7 +550,7 @@ ORDER BY created_at, bid_id NULLS LAST;
 
 | Phase | Time | Work |
 |---|---|---|
-| Scope & contract | 0–2h | Freeze assumptions (§4), schema, API contract, seed one RFQ; scaffold repo/DB |
+| **Schema deliverable** | 0–2h | **Schema first:** ERD + DDL + data dictionary + constraints/index plan + assumptions; validate DDL and seed an RFQ; review/freeze schema before APIs/UI; then scaffold API contract/repo |
 | Core CRUD + UI shell | 2–8h | Create RFQ (validations), listing page, details page shell, quote form, bid insert/display |
 | Auction engine | 8–14h | Transactional `submit_bid`: lock RFQ, rank before/after, trigger checks, clamp extension, extension logs; backend unit tests |
 | UI polish + activity | 14–19h | Config checkboxes/X/Y on create, leaderboard L1/L2/L3, activity log, quote details, countdown/live polling, status badges |
