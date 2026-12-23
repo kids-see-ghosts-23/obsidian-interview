@@ -231,4 +231,224 @@ At scale: WebSocket servers are stateful → route/sticky sessions by user/room 
 - **Idempotency:** client sends `Idempotency-Key`; server stores key + result (+ request hash) in a unique table; retry returns same response; safe for payment/bid/booking creation.
 - **CAP/PACELC:** during a partition choose consistency or availability; PACELC adds latency-vs-consistency trade-off even when no partition. Most dashboards/listings can be eventually consistent; bid acceptance, payments, inventory need strong consistency at the row/transaction level.
 
+---
+
+## 4. Scaling playbook — "API slows down as the DB grows" (reported)
+
+> **Reported question (LC – GoComet SDE-2 Technical, 18 Jan 2025):** "A backend API that retrieves records from a database becomes increasingly slow as the database grows. How do you mitigate it?" Expected in terms of query optimisation.
+
+### 4.1 60-second answer
+> "I'd measure first, not guess. Turn on slow query logging/`pg_stat_statements`, pick the worst endpoint, and run `EXPLAIN (ANALYZE, BUFFERS)` on its query to see whether it's a sequential scan, sorting to disk, huge rows examined, or an N+1 pattern. Most often the fix is a missing composite index matching the `WHERE` + `ORDER BY`, removing `SELECT *`, fixing N+1 with joins/eager loading, and replacing deep `OFFSET` pagination with keyset pagination. If data volume is the issue, I'd add caching in Redis, read replicas for reads, partition/archive old rows, and move heavy work to async workers. Then I'd re-run `EXPLAIN` and measure p95 latency to confirm."
+
+### 4.2 End-to-end diagnostic flow
+1. **Reproduce & scope** — which endpoint, which filter/sort, how slow (p95/p99), did it grow with row count?
+2. **Measure** — APM/metrics; slow query log (`log_min_duration_statement`), `pg_stat_statements` sorted by total exec time/mean time; `pg_stat_activity` for active/blocked queries; check DB CPU/IO/connections.
+3. **Inspect plan** — `EXPLAIN (ANALYZE, BUFFERS) SELECT ...;` Look for:
+   - `Seq Scan` on a big table with a selective filter (`Rows Removed by Filter` large)
+   - estimated rows vs actual rows far off (stale stats → `ANALYZE`)
+   - `Sort` spilling to disk (`external merge Disk`)
+   - Nested Loop with large outer input
+   - `Buffers: shared read` high (cache miss)
+4. **Fix in increasing cost order** — query/index → schema → caching/replicas → partitioning/sharding.
+5. **Verify** — same query, compare plan and latency; add regression test/alert.
+
+### 4.3 Worked fix — slow shipment listing
+```sql
+-- Problem: deep offset, SELECT *, index only on company_id
+SELECT *
+FROM shipments
+WHERE company_id = :company_id AND status = 'IN_TRANSIT'
+ORDER BY created_at DESC
+LIMIT 20 OFFSET 20000;
+```
+Problems: `OFFSET 20000` scans/sorts 20,020 rows and discards 20,000; `SELECT *` heavy; sort; maybe only `(company_id)` indexed.
+
+**Add a composite index matching equality columns + sort:**
+```sql
+CREATE INDEX CONCURRENTLY shipments_company_status_created_idx
+  ON shipments (company_id, status, created_at DESC, id DESC);
+```
+(For a production migration use `CONCURRENTLY`; for the hackathon plain `CREATE INDEX` is fine.)
+
+**Rewrite with keyset pagination (stable, unique tiebeaker):**
+```sql
+SELECT id, reference_no, status, eta, created_at
+FROM shipments
+WHERE company_id = :company_id
+  AND status = 'IN_TRANSIT'
+  AND (created_at, id) < (:last_created_at, :last_id)   -- last row from previous page
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+```
+(Often written expanded: `created_at < :ts OR (created_at = :ts AND id < :id)`; with the composite index both forms let Postgres seek directly to the right position. Always include a unique tiebreaker or pages can skip/duplicate rows.)
+
+- **OFFSET**: O(offset + limit), fine for small/admin pages; deep pages are slow and unstable under concurrent inserts.
+- **Keyset**: O(log n + limit), stable under inserts, no random access to page 500 — use infinite scroll/"next page"; use a covering index/`INCLUDE (status, eta)` for index-only scans if measured.
+
+**Don't fetch `SELECT *`** — list only needed columns and map to a slim response model.
+
+### 4.4 N+1 queries
+Symptom: one query for 20 shipments then 20 queries for each shipment's carrier/events. Happens with ORM lazy loading.
+```python
+# Bad (lazy load)
+shipments = await session.scalars(select(Shipment).limit(20))
+for s in shipments:
+    print(s.carrier.name)   # fires a query per shipment
+
+# Fix 1: explicit eager load
+from sqlalchemy.orm import selectinload
+shipments = await session.scalars(
+    select(Shipment).options(selectinload(Shipment.carrier)).limit(20)
+)
+
+# Fix 2: batch IDs (if you don't need ORM graph)
+rows = await session.execute(select(Carrier).where(Carrier.id.in_(carrier_ids)))
+```
+Detect via query count per request in tests/middleware or APM span count.
+
+### 4.5 Other SQL-level optimisations
+- Use `EXISTS` / `NOT EXISTS` instead of `IN (subquery)` in many cases; beware `NOT IN` with NULLs → returns no rows.
+- Sargable predicates: don't wrap indexed columns in functions (`WHERE lower(email) = ...` needs an expression index; `WHERE created_at::date = ...` defeats the index — use range `created_at >= :day AND created_at < :day + interval '1 day'`).
+- Only count when needed: `COUNT(*)` over millions per page load is expensive → cached counters, approximate counts, or "has next page" via `LIMIT page_size + 1`.
+- Bulk insert with `COPY` for large imports; `INSERT ... ON CONFLICT` for upserts; execute in batches inside a transaction.
+- Avoid long transactions holding locks; keep transactions short and lock scope small.
+- Avoid unbounded `IN (...)` lists; chunk them.
+- `ANALYZE` after large data changes; regular autovacuum; watch index bloat.
+- Window functions/CTEs are fine, but materialised CTEs (PG 12+ can inline) may re-execute; check the plan.
+- `UNION ALL` instead of `UNION` when duplicates aren't a concern (no sort/dedup).
+- Avoid `ORDER BY RANDOM()` on big tables.
+
+### 4.6 Schema / architecture-level scaling ladder
+| Level | Trigger | Fix |
+|---|---|---|
+| Query | Slow plan, missing index, N+1 | Index, rewrite query, eager loading, keyset pagination |
+| Schema | Table too big/slow | Normalise/denormalise deliberately, summary tables, materialised views, counters |
+| Storage | Hundreds of millions of rows, old data cold | **Partition** by time/tenant; archive/detach old partitions; cold storage/warehouse |
+| Reads | Primary CPU/connections saturated | Redis cache (TTL + invalidation + stampede protection), read replicas for listing/reporting, CDN for static |
+| Writes | Primary can't keep up | Batch/async writes, queue, partition, reduce indexes, then **shard** by tenant/entity |
+| Heavy work | Request blocked by CPU/IO | Celery workers, precompute, batch jobs, offline builds |
+| Connections | Too many app workers | PgBouncer, smaller pools, reduce per-request connections |
+| Multi-tenant noise | One customer dominates | Per-tenant rate limits/quotas, separate queues/workers, bulkheads |
+
+### 4.7 What breaks at each stage (say this)
+- **1M rows:** usually fine with basic indexes; N+1 and OFFSET start hurting.
+- **100M rows:** single-table indexes still work but vacuum/storage/maintenance grow; partition time-series (events/audit), archive old data; materialise dashboard aggregates; cache.
+- **1B+ rows / high QPS:** partition + shard by tenant or entity, keep transactions scoped to one shard; CQRS/read models for cross-tenant analytics; Kafka/CDC to warehouse; avoid cross-shard joins on the hot path.
+- Always mention **measurement** and **reversibility** ("add index concurrently, monitor write impact, roll back if needed").
+
+### 4.8 "Optimise this query" mini-framework
+1. State what the query returns and its cardinality.
+2. Check join keys are indexed; start from the most selective filter.
+3. Push filters early, avoid functions on indexed columns, avoid `DISTINCT` masking a duplicate join.
+4. Confirm sort order matches an index; add composite `(equality cols, range/sort col)`.
+5. Estimate rows scanned vs returned; compare with `EXPLAIN (ANALYZE, BUFFERS)`.
+6. Say the trade-off: index speeds reads, slows writes and uses storage.
+
+---
+
+## 5. DBMS core (SQL + transactions + indexing + scale)
+
+### 5.1 SQL vs NoSQL vs graph — choosing
+| Option | Strength | Use when | Watch out |
+|---|---|---|---|
+| **PostgreSQL (relational)** | ACID transactions, joins, constraints, rich SQL, JSONB | Core business data: users, RFQs, bids, shipments, invoices, payments | Sharding/very high write throughput requires work |
+| **Redis** | In-memory speed, TTL, atomic ops | Cache, counters, locks, rate limits, leaderboards, pub/sub | Volatile/eviction; not complex query store |
+| **MongoDB/document** | Flexible schema, horizontal scaling | Rapidly changing/semi-structured documents, catalog-like data | Duplication, weak joins, app-enforced integrity unless carefully designed |
+| **Neo4j/graph** | Multi-hop relationships, path queries | Supplier–lane–carrier–route recommendations, fraud rings, dependencies (GoComet: good to have) | Another system to keep in sync; don't replace Postgres source of truth |
+| **Elasticsearch/OpenSearch** | Full-text search, geospatial facets | Search over shipments/places/logs | Near-real-time, not source of truth |
+| **Kafka** | Durable event log/streaming | Event pipelines/analytics/replay | Not a request-response DB |
+| **Warehouse (Snowflake/BigQuery/ClickHouse)** | OLAP on huge data | Reports/aggregations | Not OLTP |
+
+**Answer line:** *"Start with PostgreSQL as the transactional source of truth. Add Redis for hot reads/coordination, a search index if full-text/faceted queries demand it, a graph DB only if multi-hop relationship queries are core, and a warehouse/CDC for analytics. Avoid polyglot persistence unless the access pattern justifies it."*
+
+### 5.2 SQL logical order of execution
+```
+FROM / JOIN → WHERE → GROUP BY → HAVING → SELECT (aliases, window functions)
+→ DISTINCT → ORDER BY → LIMIT / OFFSET
+```
+Consequences: `WHERE` cannot use SELECT aliases (except in some DBs); `HAVING` filters groups; window functions run after `WHERE`/`GROUP BY` but before `ORDER BY`; `ORDER BY` can use SELECT aliases. Know this cold — it comes up with "why can't I use alias in WHERE?" and `GROUP BY` questions.
+
+### 5.3 Joins + join algorithms
+- **INNER** matching rows only · **LEFT** all left + matched right (NULLs) · **RIGHT** mirror · **FULL OUTER** all rows · **CROSS** Cartesian · **SELF** table to itself · **SEMI/ANTI** `EXISTS`/`NOT EXISTS`.
+- Algorithms: **nested loop** (good when inner side indexed/small), **hash join** (large unsorted inputs, equality join), **merge join** (sorted inputs, range/inequality joins can use merge). Indexes turn nested loop lookups cheap.
+- Join on indexed keys; composite indexes support join + filter.
+- Anti-join patterns: `LEFT JOIN ... WHERE right.id IS NULL` or `NOT EXISTS`; beware `NOT IN` when the subquery returns NULL.
+- Duplicate rows can arise from 1:N joins → use `DISTINCT` deliberately or pre-aggregate; don't use `DISTINCT` to hide a wrong join.
+
+### 5.4 Indexing deep dive
+**What it is:** an auxiliary ordered structure (default **B-tree** in PostgreSQL; also Hash, GIN, GiST, BRIN) mapping key values → row locations. Turns O(n) scans into O(log n) lookups/range scans.
+
+**Command patterns:**
+```sql
+CREATE INDEX idx ON shipments (company_id, status, created_at DESC, id DESC); -- composite
+CREATE INDEX idx ON bids (rfq_id, carrier_name, submitted_at DESC) WHERE status = 'ACTIVE'; -- partial
+CREATE INDEX idx ON bids (rfq_id, total_price) INCLUDE (carrier_name, submitted_at); -- covering
+CREATE INDEX idx ON users (lower(email));          -- expression index → query must match expression
+CREATE UNIQUE INDEX idx ON bids (rfq_id, idempotency_key); -- enforce idempotency
+CREATE INDEX idx ON events USING BRIN (event_time); -- huge append-only time-ordered table
+EXPLAIN (ANALYZE, BUFFERS) SELECT ...;              -- measure plan before/after
+```
+- **Composite index `(a, b, c)`:** leftmost-prefix rule — serves filters on `a`, `(a,b)`, `(a,b,c)`, and ordering that matches the index on those prefixes. Not efficiently usable for `b` or `c` alone. Equality columns first, then range/sort columns (e.g. `(company_id, status, created_at DESC, id DESC)`).
+- **Covering index / `INCLUDE`:** query is answered from the index alone (index-only scan) if visibility map allows; reduces heap fetch. Small `INCLUDE` columns only.
+- **Partial index:** index only hot subset (e.g. active shipments, unprocessed outbox rows) → smaller, cheaper writes; query predicate must match to use it.
+- **Expression index:** for `lower(email)`, `(payload->>'status')`, etc.; query must use the same expression to match.
+- **Unique constraint/index:** enforces business rules (reference ID, one active row, one extension per bid, idempotency key); also gives a fast lookup. Remember: multiple NULLs are allowed in a standard UNIQUE (Postgres) — use `NULLS NOT DISTINCT` (PG 15+) or partial index if needed.
+- **Primary key:** unique + non-null; in InnoDB it's clustered (rows stored with PK) while PostgreSQL uses a heap + separate indexes; don't overclaim "clustered index in Postgres" — mention `CLUSTER` is a one-time rewrite.
+- **Foreign key:** enforces referential integrity, but **PostgreSQL does not auto-create an index on the FK column** — index it yourself if you join/delete by it. `ON DELETE CASCADE/RESTRICT/SET NULL`.
+- **GIN:** JSONB containment, arrays, full-text search. **GiST:** ranges/geometry, exclusion constraints (e.g. no overlapping bookings using `tstzrange` + `EXCLUDE USING gist`). **BRIN:** very large append-only tables with correlated physical order (tiny index, lossy). **Hash:** equality only; rarely needed — B-tree is the default.
+- **When indexes hurt:** every INSERT/UPDATE/DELETE maintains all indexes → write amplification, WAL, storage, vacuum work; low-selectivity columns (e.g. boolean) alone aren't useful; too many overlapping indexes; small tables (seq scan is cheaper). Drop unused indexes.
+- **When an index is not used:** function on column, implicit type cast, leading wildcard `LIKE '%foo'`, `OR` across poorly indexed columns (often), stale stats, low selectivity, query returns most of the table, order mismatch. Check `EXPLAIN`.
+- **Maintenance:** `ANALYZE` updates planner stats; autovacuum removes dead tuples/bloat after MVCC updates/deletes; `pg_stat_user_indexes` shows unused indexes; `CREATE INDEX CONCURRENTLY` avoids blocking writes (cannot run inside a transaction block).
+
+### 5.5 ACID, isolation levels, anomalies
+**ACID:**
+- **Atomicity:** all statements in a transaction commit or none (WAL + undo/rollback).
+- **Consistency:** constraints/application invariants hold before and after; note ACID "C" ≠ CAP "C".
+- **Isolation:** concurrent transactions don't see each other's partial work; controlled by isolation level/MVCC/locks.
+- **Durability:** committed data survives crashes (WAL fsynced; replication for machine loss).
+
+**Isolation levels (SQL standard / PostgreSQL behaviour):**
+| Level | Dirty read | Non-repeatable read | Phantom read | Notes |
+|---|---|---|---|---|
+| Read Uncommitted | possible | possible | possible | Not offered in PG (treated as Read Committed) |
+| **Read Committed** (PG default) | no | possible | possible | Each statement sees a fresh snapshot of committed data |
+| **Repeatable Read** | no | no | possible (standard); PG snapshot also avoids phantoms | PG can abort with serialization error if conflicting update |
+| **Serializable** | no | no | no | As if transactions ran serially; abort with `40001` → **retry** |
+
+**Anomalies to name:**
+- **Dirty read:** reading uncommitted data from another transaction.
+- **Non-repeatable read:** same row read twice returns different values because another transaction committed an update.
+- **Phantom read:** same range query run twice returns new rows inserted by another transaction.
+- **Lost update:** two transactions read the same value and both write increments → one overwrites the other (e.g. `stock = stock - 1` race). Fix: atomic `UPDATE ... SET stock = stock - 1`, row lock, or optimistic version check.
+- **Write skew:** two transactions read overlapping data and write disjoint rows, jointly violating an invariant (e.g. two doctors both go off-call when at least one must remain). Fix: `SERIALIZABLE` (retry) or explicit locking/materialised conflict.
+
+**MVCC in PostgreSQL:** updates create new row versions; old versions remain visible to older snapshots and are cleaned by `VACUUM`. Readers don't block writers and vice versa (mostly); `SELECT ... FOR UPDATE` takes row locks for write-intent transactions. Long transactions delay vacuum → bloat.
+
+### 5.6 Concurrency control: locks, deadlocks, race conditions
+- **Pessimistic locking:** `SELECT ... FROM rfqs WHERE id = :id FOR UPDATE;` locks the row until commit. Serializes concurrent writers for that RFQ. Add `NOWAIT`/`SKIP LOCKED`/`lock_timeout` as appropriate. `SKIP LOCKED` is great for job queues.
+- **Optimistic concurrency:** read `version`; `UPDATE ... SET version = version + 1 WHERE id = :id AND version = :old`; if 0 rows affected → conflict/retry. Good for low-contention edits (RFQ settings, profile), not for high-contention auctions unless retry loop.
+- **Atomic updates:** `UPDATE accounts SET balance = balance - :amt WHERE id = :id AND balance >= :amt` avoids read-modify-write race in app.
+- **Unique constraints** are a concurrency primitive: `INSERT ... ON CONFLICT DO NOTHING` prevents duplicate bids/rows/extension logs.
+- **Advisory locks** (`pg_advisory_xact_lock`) for application-level coordination not tied to a row; distributed lock in Redis only with TTL + token/fencing, not a correctness substitute.
+- **Deadlock:** cycle of transactions each waiting for a lock held by another. Conditions (Coffman): mutual exclusion, hold-and-wait, no preemption, circular wait. PostgreSQL detects after `deadlock_timeout`, aborts one transaction with `40P01`; app should **retry** with backoff.
+- **Prevent deadlocks:** consistent lock ordering (e.g. always lock RFQ then bid rows; order multi-row updates by PK); keep transactions short; acquire locks late; avoid user/network calls inside transactions; use timeouts (`SET LOCAL lock_timeout = '2s'`, `statement_timeout`); use one atomic statement where possible; `FOR UPDATE SKIP LOCKED` for workers. For auctions, a single RFQ row lock is the natural serialization point.
+- **Race condition fixes:** mutex/atomic/CAS, immutable data, unique constraints, DB transaction + row lock, idempotency keys, single-writer per aggregate; test with concurrent threads/processes.
+
+### 5.7 Normalization and denormalization
+- **1NF:** atomic columns, no repeating groups/multi-valued cells (use child table/JSONB only deliberately).
+- **2NF:** 1NF + no partial dependency on part of a composite key.
+- **3NF:** 2NF + no transitive dependency (non-key column depending on another non-key column).
+- **BCNF:** every determinant is a candidate key.
+- **Denormalise** deliberately for read-heavy paths: summary counts, materialised views, copied carrier name into shipment event for history, precomputed leaderboard/cache. Cost: write complexity, staleness, consistency jobs. State the reason and who keeps it in sync.
+- JSONB in PostgreSQL: good for flexible raw payloads (carrier webhook payload, OCR output) while keeping frequently queried/core fields as normalised columns with indexes. Don't dump the whole domain in one JSON blob.
+
+### 5.8 Keys, constraints, NULLs, types
+- PK vs UNIQUE: PK non-null and one per table; UNIQUE allows multiple NULLs in PG (unless `NULLS NOT DISTINCT`).
+- FK actions: `RESTRICT`/`NO ACTION` (protect parent), `CASCADE` (delete children), `SET NULL`.
+- CHECK for domain invariants (`amount >= 0`, `forced_close > initial_close`, `total = freight + origin + destination`), NOT NULL + defaults.
+- Prefer **NUMERIC/DECIMAL** for money (never float); minor-unit integers also fine. `TIMESTAMPTZ` in UTC for instants, `DATE` for dates, `INTERVAL` for durations. `TEXT` over arbitrary `VARCHAR(n)` in PG unless a length limit is a real business rule.
+- UUID vs BIGINT: `BIGINT IDENTITY` compact/index-friendly; random UUIDv4 large and random (index bloat/fragmentation); UUIDv7/ULID time-ordered if UUIDs are needed for distributed generation/external exposure. Don't expose sequential IDs if enumeration is a risk (or accept it and authorise every access).
+- `NULL` semantics: `NULL = NULL` is unknown; use `IS NULL`; `COUNT(col)` skips NULLs; `COALESCE`; `NOT IN` with NULL returns no rows → use `NOT EXISTS`.
+- Soft delete (`deleted_at`): preserves audit/history, but every query must filter and unique constraints need partial indexes (`UNIQUE (email) WHERE deleted_at IS NULL`).
+
 <!-- CONTINUE -->
