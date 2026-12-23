@@ -71,7 +71,7 @@ class Solution:
 
 - **Time:** O(n) | **Space:** O(n)
 - **Idea:** Two-pass hash map: first store `value -> index`, then for each `nums[i]` check if `target - nums[i]` exists at a different index (`h[y] != i` avoids using the same element twice).
-- **Edge cases:** duplicate values (map keeps latest index, e.g. `[3,3], target=6` -> `[1,0]`), negative numbers. Brute force O(n^2) -> hash map O(n).
+- **Edge cases:** duplicate values (map keeps latest index, e.g. `[3,3], target=6` -> `[0,1]`), negative numbers. Brute force O(n^2) -> hash map O(n).
 - **Follow-up:** can also be done in one pass (check complement before inserting current value), returning `[h[y], i]`.
 
 ---
