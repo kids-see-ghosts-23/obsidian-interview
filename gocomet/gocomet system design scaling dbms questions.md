@@ -270,7 +270,7 @@ CREATE INDEX CONCURRENTLY shipments_company_status_created_idx
 ```
 (For a production migration use `CONCURRENTLY`; for the hackathon plain `CREATE INDEX` is fine.)
 
-**Rewrite with keyset pagination (stable, unique tiebeaker):**
+**Rewrite with keyset pagination (stable, unique tiebreaker):**
 ```sql
 SELECT id, reference_no, status, eta, created_at
 FROM shipments
