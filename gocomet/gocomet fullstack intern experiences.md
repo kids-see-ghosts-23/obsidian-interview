@@ -111,3 +111,38 @@ From [Dataford full-stack guide](https://dataford.io/interview-guides/gocomet/fu
 14. [Glassdoor - GoComet Software Engineer, Backend Intern (used only for 0/1 Knapsack backup + project/OOPS cross-check)](https://www.glassdoor.co.in/Interview/GoComet-Software-Engineer-Backend-Intern-Interview-Questions-EI_IE1654627.0,7_KO8,40.htm)
 15. [OAHelper - GoComet SDE Intern reports (Oct-Nov 2026, used only for OOPS/projects cross-check)](https://www.oahelper.in/interview-experiences/gocomet/sde-intern)
 16. Company/drive notice: GoComet Full Stack Intern placement notice for 2027 batch (35K/month, 15-20 LPA, Bangalore, CGPA 6.5+, offline at company office) + attached JD; company details: [gocomet.com](https://www.gocomet.com/) | [Products](https://www.gocomet.com/products) | [About](https://www.gocomet.com/company/about)
+
+---
+
+## 6. DSA question practice links (every DSA question mentioned in this file)
+
+> Direct practice links for every DSA question named in Sections 1-4. Where a report only gave a category (e.g. "Graph question", "DP/string/array"), representative pattern questions are listed and clearly labelled as representative.
+
+### 6.1 Specifically reported for GoComet full-stack 2026
+1. **Largest Rectangle in Histogram** - [LeetCode 84](https://leetcode.com/problems/largest-rectangle-in-histogram/) (Hard, monotonic stack). Reported in [GD 2 Jul 2026](https://www.glassdoor.co.in/Interview/GoComet-Full-stack-developer-intern-Interview-Questions-EI_IE1654627.0,7_KO8,35.htm) online test and [Dataford full-stack list](https://dataford.io/interview-guides/gocomet/full-stack-engineer).
+2. **Word Search** - [LeetCode 79](https://leetcode.com/problems/word-search/) (Medium, grid DFS + backtracking). Same sources as above.
+3. **Find element index in sorted matrix** - reported in [GD 20 May 2026](https://www.glassdoor.co.in/Interview/GoComet-Full-stack-developer-intern-Interview-Questions-EI_IE1654627.0,7_KO8,35.htm) and [Dataford list](https://dataford.io/interview-guides/gocomet/full-stack-engineer). Practise both variants:
+   - [LeetCode 74 - Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) (rows sorted; flatten + binary search)
+   - [LeetCode 240 - Search a 2D Matrix II](https://leetcode.com/problems/search-a-2d-matrix-ii/) (rows & columns sorted; staircase from top-right)
+   - [GFG - Search in row-wise and column-wise sorted matrix](https://www.geeksforgeeks.org/search-in-row-wise-and-column-wise-sorted-matrix/) (article + code)
+4. **Move zeros to end preserving relative order** - [LeetCode 283 Move Zeroes](https://leetcode.com/problems/move-zeroes/) (Easy, two pointers). [Dataford list](https://dataford.io/interview-guides/gocomet/full-stack-engineer).
+5. **Two Sum variations** - [Dataford list](https://dataford.io/interview-guides/gocomet/full-stack-engineer):
+   - [LeetCode 1 - Two Sum](https://leetcode.com/problems/two-sum/) (Easy, hash map)
+   - [LeetCode 167 - Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) (Medium, two pointers)
+6. **Graph question** - report only states "Graph question" ([GD 20 May 2026](https://www.glassdoor.co.in/Interview/GoComet-Full-stack-developer-intern-Interview-Questions-EI_IE1654627.0,7_KO8,35.htm)); exact problem not given. Representative graph basics:
+   - [LeetCode 200 - Number of Islands](https://leetcode.com/problems/number-of-islands/) (Medium, grid BFS/DFS)
+   - [LeetCode 547 - Number of Provinces](https://leetcode.com/problems/number-of-provinces/) (Medium, connected components)
+   - [GFG - BFS Traversal of Graph](https://www.geeksforgeeks.org/problems/bfs-traversal-of-graph/1)
+   - [GFG - DFS Traversal of Graph](https://www.geeksforgeeks.org/problems/depth-first-traversal-for-a-graph/1)
+7. **0/1 Knapsack** (backup - reported on the adjacent backend-intern 2026 loop, kept in Section 3) - [GFG 0/1 Knapsack Problem](https://www.geeksforgeeks.org/problems/0-1-knapsack-problem0945/1) (Medium, DP).
+8. **Array greedy** (same adjacent backend-intern report; exact problem not named) - representative: [LeetCode 55 - Jump Game](https://leetcode.com/problems/jump-game/) (Medium, greedy).
+
+### 6.2 Reported only as broad categories ("DP / string / array heavily" in 2026 full-stack GD reports) - representative practice
+- **DP:** [LeetCode 70 - Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) (Easy), [LeetCode 322 - Coin Change](https://leetcode.com/problems/coin-change/) (Medium).
+- **Strings:** [LeetCode 3 - Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) (Medium, sliding window).
+- **Arrays:** [LeetCode 53 - Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) (Medium, Kadane's algorithm).
+
+### 6.3 How these are asked (from the same reports)
+- **AI interview after OA:** "They asked to explain the DSA questions that came in the online test" and follow-up questions on your answers - [GD 2 Jul 2026](https://www.glassdoor.co.in/Interview/GoComet-Full-stack-developer-intern-Interview-Questions-EI_IE1654627.0,7_KO8,35.htm); [GD 20 May 2026](https://www.glassdoor.co.in/Interview/GoComet-Full-stack-developer-intern-Interview-Questions-EI_IE1654627.0,7_KO8,35.htm) (asked about the highest-scored OA question).
+- **Live technical R1:** 2 DSA problems on shared editor + Assignment Discussion - [GD 12 Nov 2026](https://www.glassdoor.com/Interview/GoComet-Interview-E1654627-RVW106299422.htm).
+- For every problem above, be able to state: **brute force -> optimal approach, time/space complexity, edge cases**, and code it live - "most common rejection reason = inability to optimise brute force to optimal live" - [Dataford](https://dataford.io/interview-guides/gocomet/full-stack-engineer).
