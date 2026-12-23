@@ -414,7 +414,7 @@ class Solution:
 
 - **Time:** O(n) | **Space:** O(min(n, k))
 - **Idea:** Since `prefix` is normalized mod `k`, any earlier prefix with the same remainder gives a subarray sum divisible by `k`.
-- **Edge cases:** `[4,5,0] k=5 -> 3`? `[4,5,0]`: prefixes 4,4,4 → subarrays [5]? wait sum 5, [5,0] 5, [4,5,0]=9 divisible by? 9 mod5=4 not. Let's not include questionable example; say test negatives like `[-1, 1] k=1` → 3 subarrays all divisible by 1. Keep general.
+- **Edge cases:** zeros count as divisible (`[4,5,0]` with `k=5` -> valid `[5]`, `[0]`, `[5,0]` = 3); negatives allowed (`[-1,1]` with `k=1` -> 3); single element divisible -> 1.
 - **Note:** Python's `%` with positive `k` returns non-negative remainder, so negative sums work without adjustment.
 
 ---
